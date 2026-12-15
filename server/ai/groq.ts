@@ -63,10 +63,18 @@ const isAbort = (error: unknown): boolean =>
   error instanceof Error &&
   (error.name === 'AbortError' || error.name === 'APIUserAbortError');
 
-/** Only transient failures are worth retrying: rate limits, 5xx, network. */
+/** Only transient failures are worth retrying: rate limits, 5xx, network, empty JSON. */
 const isRetryable = (error: unknown): boolean => {
   if (isAbort(error)) return false;
+
   const status = statusOf(error);
+  const message = error instanceof Error ? error.message : '';
+
+  // An empty or invalid structured generation is usually transient.
+  if (status === 400 && /json_validate_failed|Failed to (generate|validate) JSON/i.test(message)) {
+    return true;
+  }
+
   if (status === undefined) return true;
   return status === 429 || status >= 500;
 };
@@ -102,7 +110,7 @@ const toAiError = (error: unknown): AiError => {
   // Groq reports truncated structured output as a 400 with this payload.
   const message = error instanceof Error ? error.message : '';
   if (/json_validate_failed|Failed to generate JSON|max completion tokens/i.test(message)) {
-    return new AiError('AI_INVALID_OUTPUT', 'The AI response was cut off. Please try again.');
+    return new AiError('AI_INVALID_OUTPUT', 'The AI response was incomplete. Please try again.');
   }
 
   const status = statusOf(error);

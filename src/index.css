@@ -82,19 +82,10 @@
 /* Re-map Tailwind scales onto Material roles so every component inherits the
    dynamic palette without being rewritten. 800-950 stay untouched: they back
    dark buttons and dark surfaces where white text must remain readable. */
-:root {
-  /* Indigo is intentionally NOT remapped: it is the app's original purple,
-     and Tailwind's scale already has correct contrast in both modes. */
-
-  /* 200-400 are left untouched on purpose: they carry dark-mode text
-     (`dark:text-slate-200`) and light borders, and remapping them made text
-     disappear in dark mode. */
-  --color-slate-50: var(--m3-surface-container-low);
-  --color-slate-100: var(--m3-surface-container);
-  --color-slate-500: var(--m3-on-surface-variant);
-  --color-slate-600: var(--m3-on-surface-variant);
-  --color-slate-700: var(--m3-outline);
-}
+/* No Tailwind scale is remapped in light mode: the same class is often used as
+   a background in one place and as dark-mode text in another, and remapping it
+   made text disappear. Material color drives the page background and the glass
+   surfaces through the --m3-* roles; the components keep Tailwind's palette. */
 
 @layer base {
   html,

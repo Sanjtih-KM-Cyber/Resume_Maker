@@ -21,6 +21,7 @@ RULES
 - Never invent experience, companies, dates, degrees or metrics. Never add a skill the candidate has not demonstrated.
 - Keep the smallest set of operations that meaningfully improves the match (max 12).
 - Re-check every index against the document before answering.
+- Bullet text must read as natural prose: never print "(X)", "(Y)" or "(Z)" labels, and keep bullets under ~30 words.
 
 OUTPUT CONTRACT: Return a single JSON object and nothing else:
 {"explanation":"one or two plain-language sentences","operations":[...]}`;

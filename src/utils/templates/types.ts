@@ -8,7 +8,11 @@ export type TemplateLayoutId =
   | 'banner'
   | 'editorial'
   | 'compact'
-  | 'grid';
+  | 'grid'
+  | 'timeline'
+  | 'centered'
+  | 'rail'
+  | 'split';
 
 export type TemplateGroupId =
   | 'next-gen'

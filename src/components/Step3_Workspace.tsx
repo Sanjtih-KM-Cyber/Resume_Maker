@@ -19,8 +19,8 @@ import { SectionRegenerateButton } from './workspace/SectionRegenerateButton';
 import { ToggleSwitch } from './workspace/ToggleSwitch';
 import { AtsScoreCard } from './workspace/AtsScoreCard';
 import { rephraseBullet } from '../api/resume';
-import { AnimatePresence, motion } from 'motion/react';
-import { Redo2, Sparkles, Undo2 } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Redo2, Undo2 } from 'lucide-react';
 
 // Heavy PDF stack lives in its own chunks.
 const PdfPreviewPanel = lazy(() =>
@@ -41,8 +41,12 @@ interface Step3Props {
 const TAB_LABELS: Record<WorkspaceTab, string> = {
   details: 'Edit Content & Settings',
   templates: 'Change Template',
+  copilot: 'Resume Copilot',
   outreach: 'Outreach Copilot',
 };
+
+/** Outreach lives in the dashboard nav, so it is not a tab here. */
+const STRIP_TABS = ['details', 'templates', 'copilot'] as const;
 
 export const Step3_Workspace: React.FC<Step3Props> = ({
   initialData,
@@ -74,7 +78,7 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
   const toast = useToast();
 
   const actions = useResumeActions(data, editor);
-  const copilot = useCopilot(data, editor.commit);
+  const copilot = useCopilot(data, editor.commit, () => setActiveTab('copilot'));
   const outreach = useOutreach(data);
   const { measurement, pageTarget, chooseTarget, handlePageCount } = usePdfPageBudget(data, editor.commit);
 
@@ -131,7 +135,7 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
       <div className="w-full lg:w-1/2 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-transparent relative h-[55vh] lg:h-auto">
         <div className="flex border-b border-slate-200 dark:border-slate-800 bg-transparent justify-between items-center">
           <div className="flex flex-1 gap-1 p-2" role="tablist" aria-label="Workspace sections">
-            {(['details', 'templates', 'outreach'] as const).map((tab) => (
+            {STRIP_TABS.map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -180,6 +184,8 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
             </motion.div>
           ) : activeTab === 'outreach' ? (
             <OutreachPanel outreach={outreach} />
+          ) : activeTab === 'copilot' ? (
+            <CopilotPanel copilot={copilot} onClose={() => setActiveTab('details')} />
           ) : (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
               <AtsScoreCard
@@ -294,7 +300,7 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
                 selection={copilot.selection}
                 onSelect={(selection) => {
                   copilot.setSelection(selection);
-                  copilot.setIsOpen(true);
+                  setActiveTab('copilot');
                 }}
                 regenerating={copilot.regenerating}
                 regenerationDisabled={regenerateDisabled}
@@ -349,18 +355,6 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
           </Suspense>
         </ErrorBoundary>
 
-        <button
-          type="button"
-          onClick={() => copilot.setIsOpen(true)}
-          className={`absolute bottom-6 right-6 z-30 p-4 rounded-full shadow-2xl bg-indigo-600 hover:bg-indigo-700 text-white transition-transform ${copilot.isOpen ? 'scale-0' : 'scale-100'} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/50 flex items-center justify-center`}
-          aria-label="Open Copilot"
-        >
-          <Sparkles className="w-6 h-6" />
-        </button>
-
-        <AnimatePresence>
-          {copilot.isOpen && <CopilotPanel copilot={copilot} />}
-        </AnimatePresence>
       </div>
     </div>
   );

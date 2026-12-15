@@ -4,12 +4,14 @@ import type { TemplateLayoutId, TemplateRenderProps, TemplateTheme } from './typ
 import {
   ContactBlock,
   EducationSection,
+  ExperienceEntry,
   ExperienceSection,
   HeaderBanner,
   HeaderCentered,
   HeaderLeft,
   HeaderSplit,
   OptionalSections,
+  SectionTitle,
   SkillsSection,
   SummarySection,
 } from './primitives';
@@ -117,6 +119,82 @@ export const GridLayout = ({ data, theme }: TemplateRenderProps) => (
   </Page>
 );
 
+/** Experience as a vertical timeline. */
+export const TimelineLayout = ({ data, theme }: TemplateRenderProps) => (
+  <Page size="A4" style={{ ...pageStyle(theme), padding: 40 }}>
+    <HeaderLeft data={data} theme={theme} />
+    <SummarySection data={data} theme={theme} />
+
+    {data.workExperience?.length ? (
+      <View>
+        <SectionTitle theme={theme}>Experience</SectionTitle>
+        {data.workExperience.map((work, index) => (
+          <View key={index} style={{ flexDirection: 'row' }}>
+            <View style={{ width: 14, alignItems: 'center' }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: theme.accent, marginTop: 4 }} />
+              <View style={{ width: 1, flexGrow: 1, backgroundColor: theme.rule, marginTop: 2 }} />
+            </View>
+            <View style={{ flex: 1, paddingLeft: 4 }}>
+              <ExperienceEntry work={work} theme={theme} />
+            </View>
+          </View>
+        ))}
+      </View>
+    ) : null}
+
+    <EducationSection data={data} theme={theme} />
+    <SkillsSection data={data} theme={theme} variant="labeled" />
+    <OptionalSections data={data} theme={theme} />
+  </Page>
+);
+
+/** Centered, minimal, no rules. */
+export const CenteredLayout = ({ data, theme }: TemplateRenderProps) => (
+  <Page size="A4" style={{ ...pageStyle(theme), padding: 48 }}>
+    <HeaderCentered data={data} theme={theme} />
+    <SummarySection data={data} theme={theme} />
+    <ExperienceSection data={data} theme={theme} />
+    <EducationSection data={data} theme={theme} />
+    <SkillsSection data={data} theme={theme} variant="inline" />
+    <OptionalSections data={data} theme={theme} />
+  </Page>
+);
+
+/** Accent rail down the full left edge. */
+export const RailLayout = ({ data, theme }: TemplateRenderProps) => (
+  <Page size="A4" style={{ ...pageStyle(theme), paddingLeft: 0 }}>
+    <View style={{ flexDirection: 'row', flexGrow: 1 }}>
+      <View fixed style={{ width: 10, backgroundColor: theme.accent }} />
+      <View style={{ flex: 1, paddingVertical: 34, paddingHorizontal: 30 }}>
+        <HeaderLeft data={data} theme={theme} />
+        <SummarySection data={data} theme={theme} />
+        <ExperienceSection data={data} theme={theme} />
+        <EducationSection data={data} theme={theme} />
+        <SkillsSection data={data} theme={theme} variant="labeled" />
+        <OptionalSections data={data} theme={theme} />
+      </View>
+    </View>
+  </Page>
+);
+
+/** 64/36 split: history on the left, skills and education in the right aside. */
+export const SplitLayout = ({ data, theme }: TemplateRenderProps) => (
+  <Page size="A4" style={{ ...pageStyle(theme), padding: 36 }}>
+    <HeaderSplit data={data} theme={theme} />
+    <View style={{ flexDirection: 'row', marginTop: 2 }}>
+      <View style={{ width: '64%', paddingRight: 14 }}>
+        <SummarySection data={data} theme={theme} />
+        <ExperienceSection data={data} theme={theme} />
+      </View>
+      <View style={{ width: '36%', paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: theme.rule }}>
+        <SkillsSection data={data} theme={theme} variant="stacked" />
+        <EducationSection data={data} theme={theme} compact />
+        <OptionalSections data={data} theme={theme} />
+      </View>
+    </View>
+  </Page>
+);
+
 export const LAYOUTS: Record<TemplateLayoutId, FC<TemplateRenderProps>> = {
   classic: ClassicLayout,
   sidebar: SidebarLayout,
@@ -124,4 +202,8 @@ export const LAYOUTS: Record<TemplateLayoutId, FC<TemplateRenderProps>> = {
   editorial: EditorialLayout,
   compact: CompactLayout,
   grid: GridLayout,
+  timeline: TimelineLayout,
+  centered: CenteredLayout,
+  rail: RailLayout,
+  split: SplitLayout,
 };

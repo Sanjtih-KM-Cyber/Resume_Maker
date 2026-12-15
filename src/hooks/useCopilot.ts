@@ -24,8 +24,12 @@ export interface BulletSelection {
  * Copilot conversation, section regeneration and proposal lifecycle.
  * Holds no UI; the panel renders it.
  */
-export function useCopilot(data: ResumeData, commit: (data: ResumeData) => void) {
-  const [isOpen, setIsOpen] = useState(false);
+export function useCopilot(
+  data: ResumeData,
+  commit: (data: ResumeData) => void,
+  /** Called whenever a proposal is ready, so the UI can focus the Copilot. */
+  onProposal?: () => void
+) {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [history, setHistory] = useState<CopilotHistoryMessage[]>([]);
@@ -56,6 +60,7 @@ export function useCopilot(data: ResumeData, commit: (data: ResumeData) => void)
       } else {
         // Nothing is applied until the user accepts the diff.
         setProposal({ operations: result.operations, explanation: result.explanation, base: data });
+        onProposal?.();
       }
     } catch (error) {
       say(error instanceof Error ? error.message : 'Sorry, something went wrong. Please try again.');
@@ -104,13 +109,12 @@ export function useCopilot(data: ResumeData, commit: (data: ResumeData) => void)
 
       if (result.operations.length) {
         setProposal({ operations: result.operations, explanation: result.explanation, base: data });
-        setIsOpen(true);
+        onProposal?.();
       } else {
         say(result.explanation || 'No changes needed.');
       }
     } catch (error) {
       say(error instanceof Error ? error.message : 'Failed to regenerate this section.');
-      setIsOpen(true);
     } finally {
       setRegenerating(null);
     }
@@ -125,13 +129,12 @@ export function useCopilot(data: ResumeData, commit: (data: ResumeData) => void)
       const result = await tailorResume({ resumeData: data, jobDescription });
       if (result.operations.length) {
         setProposal({ operations: result.operations, explanation: result.explanation, base: data });
-        setIsOpen(true);
+        onProposal?.();
       } else {
         say(result.explanation || 'No changes needed.');
       }
     } catch (error) {
       say(error instanceof Error ? error.message : 'Failed to tailor the resume.');
-      setIsOpen(true);
     } finally {
       setRegenerating(null);
     }
@@ -143,8 +146,6 @@ export function useCopilot(data: ResumeData, commit: (data: ResumeData) => void)
     data.workExperience?.[selection.workIndex]?.bullets?.[selection.bulletIndex] !== undefined;
 
   return {
-    isOpen,
-    setIsOpen,
     input,
     setInput,
     isLoading,

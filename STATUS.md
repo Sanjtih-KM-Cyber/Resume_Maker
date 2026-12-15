@@ -172,6 +172,15 @@ Last updated: 2026-12-15
 - **Analyze truncation fix:** output cap raised (2500 analyze / 4000 generate), a rule to emit one question per entry when there are many, and `json_validate_failed` now maps to a clear "response was cut off" message.
 - **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (59), `npm run build`, `npm run e2e` all pass. Dark-mode aesthetics could not be screenshotted (hidden browser tab), but the tonal values are verified.
 
+### 2026-12-15 (session 17)
+- **Template variety:**
+  - Thumbnails are now miniatures of the real layout (classic, sidebar, banner, editorial, compact, grid, timeline, centered, rail, split) drawn with each template's palette.
+  - Added 4 layouts (timeline, centered, rail, split) → 10 layout families, and redistributed 10 catalog entries so templates are visually distinct. Uniqueness is still enforced by the eval.
+- **Workspace tabs:** removed the Outreach tab from the editor strip (Outreach stays in the dashboard nav), added an inline **Resume Copilot** tab, and removed the floating Copilot button. Proposals from regeneration/tailoring now switch to the Copilot tab automatically.
+- **Copilot reliability:** output caps raised (copilot 2500 / regenerate 2000 / tailor 2500), and empty/invalid structured generations are retried instead of failing immediately.
+- **Output quality:** prompts now explicitly forbid printing `(X)/(Y)/(Z)` labels and cap bullet length; the X-Y-Z formula is a structure, not text.
+- **Verification:** typecheck, lint, 59 tests, build, eval (61 templates across 10 layouts) and e2e all pass.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown

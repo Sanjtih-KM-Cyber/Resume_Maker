@@ -46,6 +46,7 @@ RULES
 - If the document should move a job to the next page, use set_page_break.
 - If no change is needed, return an empty operations array and explain why.
 - Keep every operation valid if applied in order.
+- Bullet text must read as natural prose: never print "(X)", "(Y)" or "(Z)" labels, and keep bullets under ~30 words.
 
 OUTPUT CONTRACT: Return a single JSON object and nothing else:
 {"explanation":"one or two plain-language sentences describing what you changed","operations":[...]}`;

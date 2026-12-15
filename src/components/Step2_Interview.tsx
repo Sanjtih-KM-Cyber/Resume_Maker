@@ -115,7 +115,7 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
               >
                 {currentCompany.questions.map((question, idx) => (
                   <div key={idx} className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-3xl border border-slate-200/60 dark:border-slate-700/50 shadow-sm relative">
-                    <div className="absolute -top-3 left-4 bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-widest shadow-sm">
+                    <div className="absolute -top-3 left-4 bg-indigo-100 dark:bg-indigo-500/30 text-indigo-700 dark:text-indigo-100 border border-indigo-200 dark:border-indigo-400/50 text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest shadow-sm">
                       Question {idx + 1}
                     </div>
                     <p className="text-[15px] text-slate-800 dark:text-slate-200 font-medium leading-relaxed mt-2 mb-4">

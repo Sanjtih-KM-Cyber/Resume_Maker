@@ -103,7 +103,7 @@ export const TemplatePicker: React.FC<TemplatePickerProps> = ({ selected, onSele
                               : 'border-slate-100 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                           }`}
                         >
-                          <TemplateThumbnail theme={theme} />
+                          <TemplateThumbnail theme={theme} layout={definition.layout} />
 
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <h3 className={`font-semibold text-sm ${isSelected ? 'text-indigo-900 dark:text-indigo-300' : 'text-slate-800 dark:text-slate-200'}`}>

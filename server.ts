@@ -339,7 +339,7 @@ app.post("/api/copilot", async (req, res) => {
         selection: parsed.data.selection,
       }),
       schema: CopilotResponseSchema,
-      maxTokens: 1200,
+      maxTokens: 2500,
       prepare: (raw) => {
         const result = CopilotResponseSchema.parse(raw);
         assertDestructiveOperationsAllowed(result.operations, parsed.data.userCommand);
@@ -392,7 +392,7 @@ app.post("/api/regenerate-section", async (req, res) => {
         instruction: parsed.data.instruction,
       }),
       schema: CopilotResponseSchema,
-      maxTokens: 1000,
+      maxTokens: 2000,
       prepare: (raw) => {
         const result = CopilotResponseSchema.parse(raw);
         assertSectionScoped(result.operations, parsed.data.section);
@@ -425,7 +425,7 @@ app.post("/api/tailor", async (req, res) => {
       task: "copilot",
       ...buildTailorPrompt(parsed.data),
       schema: CopilotResponseSchema,
-      maxTokens: 1200,
+      maxTokens: 2500,
       prepare: (raw) => {
         const result = CopilotResponseSchema.parse(raw);
         const disallowed = result.operations.filter((operation) => !TAILOR_ALLOWED.has(operation.op));

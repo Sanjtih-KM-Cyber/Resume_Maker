@@ -91,4 +91,4 @@ export type TemplateId =
 
 export type AppStep = 'upload' | 'interview' | 'workspace';
 
-export type WorkspaceTab = 'details' | 'templates' | 'outreach';
+export type WorkspaceTab = 'details' | 'templates' | 'outreach' | 'copilot';

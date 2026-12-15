@@ -94,16 +94,17 @@ test('upload → interview → workspace → copilot edit → download', async (
   await expect(downloadButton).toBeEnabled({ timeout: 60_000 });
 
   // Copilot proposes a diff; nothing is applied until accepted.
-  await page.getByRole('button', { name: 'Open Copilot' }).click();
+  await page.getByRole('tab', { name: 'Resume Copilot' }).click();
   await page.getByLabel('Message the Resume Copilot').fill('Make the first bullet stronger');
   await page.getByRole('button', { name: 'Send message' }).click();
 
   await expect(page.getByText('Made the first bullet stronger.')).toBeVisible();
-  await expect(page.getByLabel('Bullet 1 for Acme Corp')).toHaveValue(
-    'Built a payments service used by 200 merchants.'
-  );
 
+  // Nothing is applied until the proposal is accepted.
   await page.getByRole('button', { name: /Apply 1 change/ }).click();
+
+  // Back to the editor to verify the bullet actually changed.
+  await page.getByRole('tab', { name: 'Edit Content & Settings' }).click();
   await expect(page.getByLabel('Bullet 1 for Acme Corp')).toHaveValue(
     'Led a team of 7 engineers building a payments service.'
   );

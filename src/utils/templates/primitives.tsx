@@ -1,5 +1,5 @@
 import { Image, Text, View } from '@react-pdf/renderer';
-import type { ResumeData } from '../../../shared/resume';
+import type { ResumeData, WorkExperience } from '../../../shared/resume';
 import type { TemplateTheme } from './types';
 
 /**
@@ -188,6 +188,37 @@ export const SummarySection = ({ data, theme }: { data: ResumeData; theme: Templ
   );
 };
 
+/** One work entry, shared by the standard and timeline layouts. */
+export const ExperienceEntry = ({
+  work,
+  theme,
+  compact = false,
+}: {
+  work: WorkExperience;
+  theme: TemplateTheme;
+  compact?: boolean;
+}) => (
+  <View style={{ marginBottom: compact ? 5 : 8 }} break={work.pageBreakBefore ? true : undefined}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+      <Text style={{ fontFamily: theme.headingFontFamily, fontSize: 9.3, color: theme.name, flex: 1 }}>
+        {work.roleTitle || 'Role'}
+      </Text>
+      <Text style={{ fontSize: 7.8, color: theme.muted }}>{work.dates}</Text>
+    </View>
+    <Text style={{ fontSize: 8.3, color: theme.accent, marginBottom: 2 }}>
+      {[work.company, work.location].filter(Boolean).join(' · ')}
+    </Text>
+    {(work.bullets || []).map((bullet, bulletIndex) => (
+      <View key={bulletIndex} style={{ flexDirection: 'row', marginBottom: 1.5 }}>
+        <Text style={{ fontSize: 8.5, color: theme.accent, width: 8 }}>•</Text>
+        <Text style={{ flex: 1, fontSize: 8.5, lineHeight: 1.4, color: theme.text }}>
+          {bullet}
+        </Text>
+      </View>
+    ))}
+  </View>
+);
+
 export const ExperienceSection = ({
   data,
   theme,
@@ -205,25 +236,7 @@ export const ExperienceSection = ({
     <View>
       <SectionTitle theme={theme}>{title}</SectionTitle>
       {data.workExperience.map((work, index) => (
-        <View key={index} style={{ marginBottom: compact ? 5 : 8 }} break={work.pageBreakBefore ? true : undefined}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <Text style={{ fontFamily: theme.headingFontFamily, fontSize: 9.3, color: theme.name, flex: 1 }}>
-              {work.roleTitle || 'Role'}
-            </Text>
-            <Text style={{ fontSize: 7.8, color: theme.muted }}>{work.dates}</Text>
-          </View>
-          <Text style={{ fontSize: 8.3, color: theme.accent, marginBottom: 2 }}>
-            {[work.company, work.location].filter(Boolean).join(' · ')}
-          </Text>
-          {(work.bullets || []).map((bullet, bulletIndex) => (
-            <View key={bulletIndex} style={{ flexDirection: 'row', marginBottom: 1.5 }}>
-              <Text style={{ fontSize: 8.5, color: theme.accent, width: 8 }}>•</Text>
-              <Text style={{ flex: 1, fontSize: 8.5, lineHeight: 1.4, color: theme.text }}>
-                {bullet}
-              </Text>
-            </View>
-          ))}
-        </View>
+        <ExperienceEntry key={index} work={work} theme={theme} compact={compact} />
       ))}
     </View>
   );

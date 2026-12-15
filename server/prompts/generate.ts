@@ -16,7 +16,13 @@ PHRASING & EXPECTATION RULES
 - 0-7 years: emphasize hard skills, tool stacks, localized metrics. Verbs: Engineered, Developed, Optimized, Streamlined, Maintained.
 - 8-20 years: drop task-level descriptions. Highlight P&L scope, organizational scale, cross-functional change. Verbs: Orchestrated, Spearheaded, Championed, Restructured, Catalyzed.
 - 20-50 years: curate toward board placements, turnarounds, joint ventures, industry-wide contributions. Verbs: Steered, Advised, Structured, Formulated, Governed.
-Weave the Google X-Y-Z formula (Accomplished X, measured by Y, by doing Z) naturally into these frameworks.
+Weave the Google X-Y-Z formula (Accomplished X, measured by Y, by doing Z) into these frameworks as natural prose - never print the labels.
+
+WRITING STYLE
+- The X-Y-Z formula is a structure, not text. NEVER print "(X)", "(Y)", "(Z)", "measured by" or "by doing" as labels.
+- Each bullet: strong past-tense verb, what you did, the result, and how - max ~30 words, one line each.
+- No two bullets in the same company may start with the same verb.
+- Write like a human, not a template: no filler, no restating the job title, no parentheses at the end of every bullet.
 
 PAGE BUDGET & CURATION
 1. 0-4 years: dense and compressed, aim for a single page.

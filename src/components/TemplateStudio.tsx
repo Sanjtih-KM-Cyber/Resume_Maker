@@ -271,7 +271,7 @@ export const TemplateStudio = ({ selected, onSelect }: TemplateStudioProps) => {
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Preview</p>
-              <TemplateThumbnail theme={previewTheme} />
+              <TemplateThumbnail theme={previewTheme} layout={spec.layout} />
             </div>
             <div className="flex gap-2">
               <button
@@ -318,7 +318,7 @@ export const TemplateStudio = ({ selected, onSelect }: TemplateStudioProps) => {
                   aria-pressed={isSelected}
                   className="w-full text-left"
                 >
-                  <TemplateThumbnail theme={definition.theme} />
+                  <TemplateThumbnail theme={definition.theme} layout={definition.layout} />
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-semibold text-sm text-slate-800 dark:text-slate-200 truncate">
                       {definition.name}
