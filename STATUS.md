@@ -209,6 +209,11 @@ Last updated: 2026-12-15
 - **LinkedIn is captured end to end:** extraction reads `linkedinUrl`/`portfolioUrl`, the profile URL the user imports is kept even if the page text lacks it, and the generation prompt preserves them.
 - **Verified:** typecheck, lint, 60 tests, eval (69 templates across 14 layouts), build.
 
+### 2026-12-15 (session 22)
+- **Bullet glyph fix:** the marker is now drawn with a built-in font (a custom body font could mangle `•` into a wrong glyph).
+- **Templates differ structurally, not just by color:** themes now carry a section order (5 orders: standard, skills-first, education-first, experience-first, summary-last) and a header alignment, applied across the single-column layouts.
+- **Verified:** typecheck, lint, 60 tests, eval (69 templates), build.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown

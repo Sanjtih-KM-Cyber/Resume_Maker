@@ -72,6 +72,8 @@ export const buildTheme = (spec: CustomTemplateFile, id: string): TemplateTheme 
   sectionStyle: spec.sectionStyle,
   bullet: 'dot',
   nameTransform: 'none',
+  sectionOrder: 'standard',
+  headerAlign: 'left',
   photo: spec.photo,
 });
 

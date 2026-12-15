@@ -11,6 +11,7 @@ import {
   HeaderLeft,
   HeaderSplit,
   OptionalSections,
+  OrderedSections,
   SectionTitle,
   SkillsSection,
   SummarySection,
@@ -42,11 +43,7 @@ const pageStyle = (theme: TemplateTheme) => ({
 export const ClassicLayout = ({ data, theme }: TemplateRenderProps) => (
   <Page size="A4" style={{ ...pageStyle(theme), padding: 40 }}>
     <HeaderLeft data={data} theme={theme} />
-    <SummarySection data={data} theme={theme} />
-    <ExperienceSection data={data} theme={theme} />
-    <EducationSection data={data} theme={theme} />
-    <SkillsSection data={data} theme={theme} variant="labeled" />
-    <OptionalSections data={data} theme={theme} />
+    <OrderedSections data={data} theme={theme} />
   </Page>
 );
 
@@ -97,11 +94,7 @@ export const BannerLayout = ({ data, theme }: TemplateRenderProps) => (
 export const EditorialLayout = ({ data, theme }: TemplateRenderProps) => (
   <Page size="A4" style={{ ...pageStyle(theme), padding: 44 }}>
     <HeaderCentered data={data} theme={theme} />
-    <SummarySection data={data} theme={theme} />
-    <ExperienceSection data={data} theme={theme} />
-    <EducationSection data={data} theme={theme} />
-    <SkillsSection data={data} theme={theme} variant="inline" />
-    <OptionalSections data={data} theme={theme} />
+    <OrderedSections data={data} theme={theme} skillsVariant="inline" />
   </Page>
 );
 
@@ -109,10 +102,7 @@ export const EditorialLayout = ({ data, theme }: TemplateRenderProps) => (
 export const CompactLayout = ({ data, theme }: TemplateRenderProps) => (
   <Page size="A4" style={{ ...pageStyle(theme), padding: 30 }}>
     <HeaderLeft data={data} theme={theme} />
-    <SkillsSection data={data} theme={theme} variant="inline" />
-    <ExperienceSection data={data} theme={theme} compact />
-    <EducationSection data={data} theme={theme} compact />
-    <OptionalSections data={data} theme={theme} />
+    <OrderedSections data={data} theme={theme} compact skillsVariant="inline" />
   </Page>
 );
 
@@ -182,11 +172,7 @@ export const RailLayout = ({ data, theme }: TemplateRenderProps) => (
       <View fixed style={{ width: 10, backgroundColor: theme.accent }} />
       <View style={{ flex: 1, paddingVertical: 34, paddingHorizontal: 30 }}>
         <HeaderLeft data={data} theme={theme} />
-        <SummarySection data={data} theme={theme} />
-        <ExperienceSection data={data} theme={theme} />
-        <EducationSection data={data} theme={theme} />
-        <SkillsSection data={data} theme={theme} variant="labeled" />
-        <OptionalSections data={data} theme={theme} />
+        <OrderedSections data={data} theme={theme} />
       </View>
     </View>
   </Page>
@@ -310,11 +296,7 @@ export const MastheadLayout = ({ data, theme }: TemplateRenderProps) => (
       </Text>
     </View>
     <View style={{ borderTopWidth: 2.5, borderTopColor: theme.text, borderBottomWidth: 0.8, borderBottomColor: theme.text, height: 4, marginBottom: 4 }} />
-    <SummarySection data={data} theme={theme} />
-    <ExperienceSection data={data} theme={theme} />
-    <EducationSection data={data} theme={theme} />
-    <SkillsSection data={data} theme={theme} variant="labeled" />
-    <OptionalSections data={data} theme={theme} />
+    <OrderedSections data={data} theme={theme} />
   </Page>
 );
 
@@ -358,11 +340,7 @@ export const MonogramLayout = ({ data, theme }: TemplateRenderProps) => (
         {contactParts(data).join('   •   ')}
       </Text>
     </View>
-    <SummarySection data={data} theme={theme} />
-    <ExperienceSection data={data} theme={theme} />
-    <EducationSection data={data} theme={theme} />
-    <SkillsSection data={data} theme={theme} variant="inline" />
-    <OptionalSections data={data} theme={theme} />
+    <OrderedSections data={data} theme={theme} skillsVariant="inline" />
   </Page>
 );
 

@@ -37,6 +37,10 @@ export interface TemplateTheme {
   sectionStyle: 'rule' | 'bar' | 'underline' | 'plain' | 'double' | 'tag';
   bullet: 'dot' | 'dash' | 'square' | 'arrow';
   nameTransform: 'none' | 'upper';
+  /** Order of the body sections in single-column layouts. */
+  sectionOrder: 'standard' | 'skills-first' | 'education-first' | 'experience-first' | 'summary-last';
+  /** Alignment of the left header block. */
+  headerAlign: 'left' | 'center';
   /** Render the profile photo when the data has one. */
   photo: boolean;
 }

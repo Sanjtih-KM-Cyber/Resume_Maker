@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, Text, View } from '@react-pdf/renderer';
 import type { ResumeData, WorkExperience } from '../../../shared/resume';
 import type { TemplateTheme } from './types';
@@ -125,16 +126,29 @@ export const displayName = (data: ResumeData, theme: TemplateTheme): string => {
 export const HeaderLeft = ({ data, theme }: { data: ResumeData; theme: TemplateTheme }) => (
   <View style={{ marginBottom: 4 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: theme.headingFontFamily, fontSize: 22, color: theme.name, letterSpacing: 0.2 }}>
+      <View
+        style={{
+          flex: 1,
+          alignItems: theme.headerAlign === 'center' ? 'center' : 'flex-start',
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: theme.headingFontFamily,
+            fontSize: 22,
+            color: theme.name,
+            letterSpacing: 0.2,
+            textAlign: theme.headerAlign,
+          }}
+        >
           {displayName(data, theme)}
         </Text>
         {data.contactInfo.targetTitle ? (
-          <Text style={{ fontSize: 10.5, color: theme.accent, marginTop: 3 }}>
+          <Text style={{ fontSize: 10.5, color: theme.accent, marginTop: 3, textAlign: theme.headerAlign }}>
             {data.contactInfo.targetTitle}
           </Text>
         ) : null}
-        <Text style={{ fontSize: 8.5, color: theme.muted, marginTop: 5 }}>
+        <Text style={{ fontSize: 8.5, color: theme.muted, marginTop: 5, textAlign: theme.headerAlign }}>
           {contactParts(data).join('   •   ')}
         </Text>
       </View>
@@ -263,7 +277,8 @@ export const ExperienceEntry = ({
     </Text>
     {(work.bullets || []).map((bullet, bulletIndex) => (
       <View key={bulletIndex} style={{ flexDirection: 'row', marginBottom: 1.5 }}>
-        <Text style={{ fontSize: 8.5, color: theme.accent, width: 8 }}>{bulletMark(theme)}</Text>
+        {/* Built-in font: a custom body font may not contain the bullet glyph. */}
+        <Text style={{ fontFamily: 'Helvetica', fontSize: 8.5, color: theme.accent, width: 8 }}>{bulletMark(theme)}</Text>
         <Text style={{ flex: 1, fontSize: 8.5, lineHeight: 1.4, color: theme.text }}>
           {bullet}
         </Text>
@@ -426,6 +441,48 @@ export const SkillsSection = ({
   );
 };
 
+type SectionKey = 'summary' | 'experience' | 'education' | 'skills' | 'extras';
+
+const SECTION_ORDERS: Record<TemplateTheme['sectionOrder'], SectionKey[]> = {
+  standard: ['summary', 'experience', 'education', 'skills', 'extras'],
+  'skills-first': ['skills', 'summary', 'experience', 'education', 'extras'],
+  'education-first': ['education', 'skills', 'experience', 'summary', 'extras'],
+  'experience-first': ['experience', 'summary', 'skills', 'education', 'extras'],
+  'summary-last': ['experience', 'education', 'skills', 'summary', 'extras'],
+};
+
+/**
+ * Renders the body sections in the order chosen by the theme, so two templates
+ * on the same layout can still differ structurally.
+ */
+export const OrderedSections = ({
+  data,
+  theme,
+  compact = false,
+  skillsVariant = 'labeled',
+}: {
+  data: ResumeData;
+  theme: TemplateTheme;
+  compact?: boolean;
+  skillsVariant?: SkillsVariant;
+}) => {
+  const blocks: Record<SectionKey, ReactNode> = {
+    summary: <SummarySection data={data} theme={theme} />,
+    experience: <ExperienceSection data={data} theme={theme} compact={compact} />,
+    education: <EducationSection data={data} theme={theme} compact={compact} />,
+    skills: <SkillsSection data={data} theme={theme} variant={skillsVariant} />,
+    extras: <OptionalSections data={data} theme={theme} />,
+  };
+
+  return (
+    <>
+      {SECTION_ORDERS[theme.sectionOrder].map((key) => (
+        <View key={key}>{blocks[key]}</View>
+      ))}
+    </>
+  );
+};
+
 export const OptionalSections = ({
   data,
   theme,
@@ -439,7 +496,7 @@ export const OptionalSections = ({
         <SectionTitle theme={theme}>Certifications</SectionTitle>
         {data.certifications.map((certification, index) => (
           <Text key={index} style={{ fontSize: 8.3, color: theme.text, marginBottom: 1.5 }}>
-            {bulletMark(theme)} {certification}
+            <Text style={{ fontFamily: 'Helvetica' }}>{bulletMark(theme)}</Text> {certification}
           </Text>
         ))}
       </View>
