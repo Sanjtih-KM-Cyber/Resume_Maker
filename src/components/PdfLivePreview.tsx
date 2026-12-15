@@ -91,6 +91,20 @@ const PdfPage: React.FC<PdfPageProps> = ({ pageNumber, pdfDoc, containerRef }) =
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const [slotWidth, setSlotWidth] = useState(0);
+
+  // The canvas must match its slot exactly, or the browser rescales it (blur).
+  useEffect(() => {
+    const node = wrapperRef.current;
+    if (!node) return;
+
+    const observer = new ResizeObserver((entries) => {
+      const next = Math.floor(entries[0].contentRect.width);
+      setSlotWidth((prev) => (Math.abs(prev - next) > 1 ? next : prev));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (visible) return;
@@ -120,7 +134,8 @@ const PdfPage: React.FC<PdfPageProps> = ({ pageNumber, pdfDoc, containerRef }) =
 
         // Measure the page slot itself. Using the padded container width made
         // the canvas wider than its parent, so the browser scaled it down (blur).
-        const availableWidth = wrapperRef.current?.clientWidth || containerRef.current!.clientWidth;
+        const availableWidth =
+          slotWidth || wrapperRef.current?.clientWidth || containerRef.current!.clientWidth;
         const viewportUnscaled = page.getViewport({ scale: 1 });
         const scale = availableWidth / viewportUnscaled.width;
 
@@ -165,7 +180,7 @@ const PdfPage: React.FC<PdfPageProps> = ({ pageNumber, pdfDoc, containerRef }) =
       isMounted = false;
       if (renderTask) renderTask.cancel();
     };
-  }, [visible, pdfDoc, pageNumber, containerRef]);
+  }, [visible, pdfDoc, pageNumber, containerRef, slotWidth]);
 
   return (
     <div ref={wrapperRef} className="w-full flex justify-center">

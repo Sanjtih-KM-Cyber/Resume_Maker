@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useDeferredValue, useEffect, useRef, useState } from 'react';
 import type { ResumeData, WorkspaceTab } from '../types';
 import { useResumeEditor } from '../state/resumeEditor';
 import { saveWorkspace } from '../state/persistence';
@@ -89,6 +89,10 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
 
   // The PDF only re-renders once typing settles.
   const previewData = useDebouncedValue(data, 400);
+  // Template/font switches update the picker instantly, while the heavy PDF
+  // rebuild happens at a lower priority.
+  const previewTemplate = useDeferredValue(template);
+  const previewFont = useDeferredValue(fontFamily);
 
   // Register the chosen body font once; bump the version when it is ready so
   // the preview rebuilds with the real font instead of the fallback.
@@ -397,7 +401,7 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
       <div className="w-full lg:w-1/2 bg-slate-100/60 dark:bg-black/20 relative h-[60vh] lg:h-auto border-t lg:border-t-0 border-slate-300 dark:border-slate-800 overflow-hidden">
         <ErrorBoundary variant="panel">
           <Suspense fallback={<div className="h-full w-full flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">Loading document engine…</div>}>
-            <PdfPreviewPanel data={previewData} templateId={template} fontFamily={fontFamily || undefined} fontVersion={fontVersion} onPageCount={handlePageCount} />
+            <PdfPreviewPanel data={previewData} templateId={previewTemplate} fontFamily={previewFont || undefined} fontVersion={fontVersion} onPageCount={handlePageCount} />
           </Suspense>
         </ErrorBoundary>
 

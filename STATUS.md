@@ -229,6 +229,11 @@ Last updated: 2026-12-15
 - **PDF preview is sharper:** it now measures the page slot instead of the padded container (the canvas was wider than its slot and got downscaled).
 - **Verified:** typecheck, lint, 63 tests, build, eval.
 
+### 2026-12-15 (session 25)
+- **Preview sharpness:** the page canvas now tracks its slot with a `ResizeObserver` and re-renders whenever the width changes. Previously it measured once, so any later layout change made the browser rescale the canvas (blur).
+- **Template switching lag:** the PDF uses deferred template/font values (the picker updates instantly while the heavy rebuild runs at a lower priority), and the template grid animates opacity instead of height.
+- **Verified:** typecheck, lint, tests, build.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown
