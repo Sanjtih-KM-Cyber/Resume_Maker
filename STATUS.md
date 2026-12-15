@@ -214,6 +214,14 @@ Last updated: 2026-12-15
 - **Templates differ structurally, not just by color:** themes now carry a section order (5 orders: standard, skills-first, education-first, experience-first, summary-last) and a header alignment, applied across the single-column layouts.
 - **Verified:** typecheck, lint, 60 tests, eval (69 templates), build.
 
+### 2026-12-15 (session 23)
+- **68-template catalog** built from the requested list: every template has its intended name and description, and they are grouped into the 12 use-case groups (Classic, Minimal, Two-Column, ATS, Creative, Executive, Tech, Business, Academic/Healthcare, Entry-Level, Career Hybrid, Specialty).
+  - `TemplateId` is now derived from the catalog keys (`keyof typeof TEMPLATE_CATALOG`), so the id list can never drift.
+  - Added `cards` and `infographic` layout families (16 total).
+  - Every template has a unique layout+theme pair (enforced by the eval).
+- **Fonts expanded to 25**: 7 new webfonts (Roboto, Poppins, Raleway, Jost, EB Garamond, Libre Baskerville, JetBrains Mono) plus system-font aliases (Calibri, Arial, Helvetica Neue, Georgia, Cambria, Times New Roman) that map to the closest built-in PDF font.
+- **Verified:** typecheck, lint, 60 tests, eval (68 templates, no duplicates), build.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown

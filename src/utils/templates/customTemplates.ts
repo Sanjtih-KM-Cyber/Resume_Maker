@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { TemplateId } from '../../types';
 import type { TemplateDefinition, TemplateTheme } from './types';
 import { getTemplate } from './catalog';
 
@@ -32,6 +31,8 @@ export const CustomTemplateFileSchema = z.object({
     'timeline',
     'gutter',
     'banded',
+    'cards',
+    'infographic',
     'compact',
   ]),
   accent: HexColor,
@@ -148,7 +149,7 @@ export const subscribeCustomTemplates = (listener: () => void): (() => void) => 
 /** Resolves a built-in or custom template id, falling back to the default. */
 export const resolveTemplate = (id: string): TemplateDefinition => {
   const custom = getCustomTemplates().find((template) => template.id === id);
-  return custom ? customToDefinition(custom) : getTemplate(id as TemplateId);
+  return custom ? customToDefinition(custom) : getTemplate(id);
 };
 
 export const exportCustomTemplate = (custom: CustomTemplate): string =>

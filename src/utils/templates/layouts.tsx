@@ -344,6 +344,98 @@ export const MonogramLayout = ({ data, theme }: TemplateRenderProps) => (
   </Page>
 );
 
+const Card = ({ theme, children }: { theme: TemplateTheme; children: ReactNode }) => (
+  <View
+    style={{
+      backgroundColor: '#ffffff',
+      borderWidth: 1,
+      borderColor: theme.rule,
+      borderRadius: 8,
+      padding: 10,
+      marginBottom: 8,
+    }}
+  >
+    {children}
+  </View>
+);
+
+/** Modular card dashboard: each section is its own rounded card. */
+export const CardsLayout = ({ data, theme }: TemplateRenderProps) => (
+  <Page size="A4" style={{ ...pageStyle(theme), backgroundColor: theme.sidebarBackground, padding: 26 }}>
+    <HeaderLeft data={data} theme={theme} />
+    {data.professionalSummary?.trim() ? (
+      <Card theme={theme}><SummarySection data={data} theme={theme} /></Card>
+    ) : null}
+    {data.workExperience?.length ? (
+      <Card theme={theme}><ExperienceSection data={data} theme={theme} /></Card>
+    ) : null}
+    {data.education?.length ? (
+      <Card theme={theme}><EducationSection data={data} theme={theme} /></Card>
+    ) : null}
+    {hasSkills(data) ? (
+      <Card theme={theme}><SkillsSection data={data} theme={theme} variant="labeled" /></Card>
+    ) : null}
+    {hasExtras(data) ? (
+      <Card theme={theme}><OptionalSections data={data} theme={theme} /></Card>
+    ) : null}
+  </Page>
+);
+
+const StatBox = ({ label, value, theme }: { label: string; value: string; theme: TemplateTheme }) => (
+  <View
+    style={{
+      flex: 1,
+      borderWidth: 1,
+      borderColor: theme.rule,
+      borderRadius: 4,
+      paddingVertical: 8,
+      alignItems: 'center',
+      marginRight: 6,
+    }}
+  >
+    <Text style={{ fontFamily: theme.headingFontFamily, fontSize: 15, color: theme.accent }}>{value}</Text>
+    <Text style={{ fontSize: 6.5, color: theme.muted, letterSpacing: 0.6, marginTop: 1 }}>
+      {label.toUpperCase()}
+    </Text>
+  </View>
+);
+
+/** Header followed by a metric strip, then a split body. */
+export const InfographicLayout = ({ data, theme }: TemplateRenderProps) => {
+  const stats: [string, string][] = [
+    ['Roles', String(data.workExperience?.length ?? 0)],
+    ['Companies', String(new Set((data.workExperience ?? []).map((w) => w.company.toLowerCase()).filter(Boolean)).size)],
+    ['Skills', String(
+      (data.skills?.coreExpertise?.length ?? 0) +
+        (data.skills?.technicalTools?.length ?? 0) +
+        (data.skills?.methodologies?.length ?? 0)
+    )],
+    ['Credentials', String((data.certifications?.length ?? 0) + (data.education?.length ?? 0))],
+  ];
+
+  return (
+    <Page size="A4" style={{ ...pageStyle(theme), padding: 34 }}>
+      <HeaderLeft data={data} theme={theme} />
+      <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+        {stats.map(([label, value]) => (
+          <StatBox key={label} label={label} value={value} theme={theme} />
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        <View style={{ width: '64%', paddingRight: 14 }}>
+          <SummarySection data={data} theme={theme} />
+          <ExperienceSection data={data} theme={theme} />
+        </View>
+        <View style={{ width: '36%', paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: theme.rule }}>
+          <SkillsSection data={data} theme={theme} variant="stacked" />
+          <EducationSection data={data} theme={theme} compact />
+          <OptionalSections data={data} theme={theme} />
+        </View>
+      </View>
+    </Page>
+  );
+};
+
 export const LAYOUTS: Record<TemplateLayoutId, FC<TemplateRenderProps>> = {
   classic: ClassicLayout,
   sidebar: SidebarLayout,
@@ -357,6 +449,8 @@ export const LAYOUTS: Record<TemplateLayoutId, FC<TemplateRenderProps>> = {
   split: SplitLayout,
   gutter: GutterLayout,
   banded: BandedLayout,
+  cards: CardsLayout,
+  infographic: InfographicLayout,
   masthead: MastheadLayout,
   monogram: MonogramLayout,
 };

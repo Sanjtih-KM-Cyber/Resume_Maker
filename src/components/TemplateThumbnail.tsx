@@ -155,6 +155,64 @@ export const TemplateThumbnail = ({ theme, layout }: TemplateThumbnailProps) => 
         </div>,
       );
 
+    case 'cards':
+      return frame(
+        <div className="p-1.5">
+          {[0, 1, 2].map((card) => (
+            <div
+              key={card}
+              style={{
+                backgroundColor: '#ffffff',
+                border: `1px solid ${theme.rule}`,
+                borderRadius: 3,
+                padding: 3,
+                marginBottom: 3,
+              }}
+            >
+              <Line color={theme.accent} width="40%" height={2} />
+              <Line color={theme.muted} width="90%" height={1.5} />
+            </div>
+          ))}
+        </div>,
+      );
+
+    case 'infographic':
+      return frame(
+        <>
+          <div className="p-1.5">
+            <Line color={theme.name} width="50%" height={3} opacity={0.8} />
+            <div className="flex" style={{ marginTop: 3, marginBottom: 3 }}>
+              {[0, 1, 2, 3].map((box) => (
+                <div
+                  key={box}
+                  style={{
+                    flex: 1,
+                    border: `1px solid ${theme.rule}`,
+                    marginRight: 2,
+                    paddingTop: 3,
+                    paddingBottom: 3,
+                    alignItems: 'center',
+                  }}
+                >
+                  <div style={{ backgroundColor: theme.accent, height: 4, width: 6, marginBottom: 1 }} />
+                  <div style={{ backgroundColor: theme.muted, height: 1.5, width: 8, opacity: 0.6 }} />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex px-1.5">
+            <div className="w-2/3 pr-1">
+              <Line color={theme.muted} width="95%" />
+              <Line color={theme.muted} width="85%" />
+            </div>
+            <div className="w-1/3 pl-1" style={{ borderLeft: `1px solid ${theme.rule}` }}>
+              <Line color={theme.accent} width="80%" />
+              <Line color={theme.muted} width="70%" />
+            </div>
+          </div>
+        </>,
+      );
+
     case 'centered':
       return frame(
         <div className="p-2 flex flex-col items-center">

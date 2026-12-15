@@ -15,6 +15,8 @@ export const LAYOUT_ORDER: TemplateLayoutId[] = [
   'timeline',
   'gutter',
   'banded',
+  'cards',
+  'infographic',
   'compact',
 ];
 
@@ -32,5 +34,7 @@ export const LAYOUT_META: Record<TemplateLayoutId, { name: string; description: 
   timeline: { name: 'TIMELINE', description: 'Experience drawn as a chronological spine.' },
   gutter: { name: 'LABEL GUTTER', description: 'Section labels in a left gutter, content on the right.' },
   banded: { name: 'SECTIONED BANDS', description: 'Each section sits on its own tinted band.' },
+  cards: { name: 'MODULAR CARDS', description: 'Each section is its own rounded card.' },
+  infographic: { name: 'INFOGRAPHIC', description: 'A metric strip summarizes the career at a glance.' },
   compact: { name: 'COMPACT / ATS', description: 'Dense, parser-friendly, one-page oriented.' },
 };

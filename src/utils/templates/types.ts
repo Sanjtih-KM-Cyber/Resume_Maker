@@ -1,5 +1,4 @@
 import type { ResumeData } from '../../../shared/resume';
-import type { TemplateId } from '../../types';
 
 /** Structural families. A template = one layout + one theme. */
 export type TemplateLayoutId =
@@ -16,7 +15,24 @@ export type TemplateLayoutId =
   | 'timeline'
   | 'gutter'
   | 'banded'
+  | 'cards'
+  | 'infographic'
   | 'compact';
+
+/** Use-case groups shown in the picker. */
+export type TemplateGroupId =
+  | 'classic-traditional'
+  | 'minimal-clean'
+  | 'modern-two-column'
+  | 'ats-plain'
+  | 'creative-design'
+  | 'executive-leadership'
+  | 'tech-engineering'
+  | 'business-roles'
+  | 'academic-healthcare'
+  | 'entry-student'
+  | 'career-hybrid'
+  | 'infographic-specialty';
 
 export interface TemplateTheme {
   id: string;
@@ -48,6 +64,8 @@ export interface TemplateTheme {
 export interface TemplateDefinition {
   name: string;
   description: string;
+  /** Absent for user-created templates. */
+  group?: TemplateGroupId;
   layout: TemplateLayoutId;
   theme: TemplateTheme;
 }
@@ -57,10 +75,9 @@ export interface TemplateRenderProps {
   theme: TemplateTheme;
 }
 
-/** Groups are structural families: one group per layout. */
 export interface TemplateGroup {
-  id: TemplateLayoutId;
+  id: TemplateGroupId;
   name: string;
   description: string;
-  templates: { id: TemplateId; definition: TemplateDefinition }[];
+  templates: { id: string; definition: TemplateDefinition }[];
 }

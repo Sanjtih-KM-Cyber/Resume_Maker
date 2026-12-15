@@ -13,8 +13,8 @@ export interface FontOption {
   id: string;
   label: string;
   family: string;
-  /** @fontsource package name (file prefix too). */
-  package: string;
+  /** @fontsource package name (file prefix too). Absent for system fonts. */
+  package?: string;
   fallback: 'Helvetica' | 'Times-Roman' | 'Courier';
 }
 
@@ -31,6 +31,20 @@ export const FONT_OPTIONS: FontOption[] = [
   { id: 'playfair', label: 'Playfair Display', family: 'Playfair Display', package: 'playfair-display', fallback: 'Times-Roman' },
   { id: 'lora', label: 'Lora', family: 'Lora', package: 'lora', fallback: 'Times-Roman' },
   { id: 'ibm-plex-mono', label: 'IBM Plex Mono', family: 'IBM Plex Mono', package: 'ibm-plex-mono', fallback: 'Courier' },
+  { id: 'roboto', label: 'Roboto', family: 'Roboto', package: 'roboto', fallback: 'Helvetica' },
+  { id: 'poppins', label: 'Poppins', family: 'Poppins', package: 'poppins', fallback: 'Helvetica' },
+  { id: 'raleway', label: 'Raleway', family: 'Raleway', package: 'raleway', fallback: 'Helvetica' },
+  { id: 'jost', label: 'Jost (Futura-like)', family: 'Jost', package: 'jost', fallback: 'Helvetica' },
+  { id: 'eb-garamond', label: 'EB Garamond', family: 'EB Garamond', package: 'eb-garamond', fallback: 'Times-Roman' },
+  { id: 'libre-baskerville', label: 'Libre Baskerville', family: 'Libre Baskerville', package: 'libre-baskerville', fallback: 'Times-Roman' },
+  { id: 'jetbrains-mono', label: 'JetBrains Mono', family: 'JetBrains Mono', package: 'jetbrains-mono', fallback: 'Courier' },
+  // System fonts: no web file, they resolve to the closest built-in PDF font.
+  { id: 'calibri', label: 'Calibri (≈ Helvetica)', family: 'Calibri', fallback: 'Helvetica' },
+  { id: 'arial', label: 'Arial (≈ Helvetica)', family: 'Arial', fallback: 'Helvetica' },
+  { id: 'helvetica-neue', label: 'Helvetica Neue', family: 'Helvetica Neue', fallback: 'Helvetica' },
+  { id: 'georgia', label: 'Georgia (≈ Times)', family: 'Georgia', fallback: 'Times-Roman' },
+  { id: 'cambria', label: 'Cambria (≈ Times)', family: 'Cambria', fallback: 'Times-Roman' },
+  { id: 'times-new-roman', label: 'Times New Roman', family: 'Times New Roman', fallback: 'Times-Roman' },
 ];
 
 const registered = new Set<string>();
@@ -51,7 +65,8 @@ export async function registerPdfFont(family: string): Promise<boolean> {
   if (registered.has(family)) return true;
 
   const option = FONT_OPTIONS.find((candidate) => candidate.family === family);
-  if (!option) return false;
+  // System fonts have no web file: they intentionally stay on the fallback.
+  if (!option?.package) return false;
 
   try {
     Font.register({ family, src: fontUrl(option) });
