@@ -84,7 +84,7 @@ test('upload → interview → workspace → copilot edit → download', async (
   await page.getByRole('button', { name: /Generate ATS Draft/ }).click();
 
   // Step 2: interview
-  await expect(page.getByText(/Optimizing your time at Acme Corp/)).toBeVisible();
+  await expect(page.getByText(/Tell us more about Acme Corp/)).toBeVisible();
   await page.getByLabel('Answer to question 1').fill('Shipped a payments service for 200 merchants.');
   await page.getByRole('button', { name: /Compile Optimized Resume/ }).click();
 

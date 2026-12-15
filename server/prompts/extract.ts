@@ -23,7 +23,10 @@ OUTPUT CONTRACT: Return a single JSON object and nothing else:
     }
   ],
   "education": [ { "institution": "", "degree": "", "graduationYear": "" } ],
+  "projects": [ { "title": "", "description": "", "technologies": ["tool"] } ],
   "skills": ["skill"],
+  "coursework": ["course"],
+  "awards": ["award or hackathon result"],
   "certifications": ["certification"]
 }
 
@@ -33,6 +36,8 @@ RULES:
 - achievements: preserve the original wording, one string per bullet or line.
 - dates: keep the original format (e.g. "Jan 2020 - Present").
 - technologies: only tools explicitly named in that role.
+- projects: personal, academic or open-source projects (title + description + tools).
+- coursework, awards: only if listed in the resume.
 - If a section is absent, return an empty array (or empty strings for contact fields).
 - Do not summarize or embellish; you are a parser, not a writer.`;
 

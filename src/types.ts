@@ -1,7 +1,10 @@
 // The document model lives in `shared/` so the client and server agree on it.
+import type { ExperienceLevel } from '../shared/resume';
+
 export type {
   ContactInfo,
   Education,
+  ExperienceLevel,
   InterviewCompany,
   Project,
   ResumeData,
@@ -9,6 +12,18 @@ export type {
   SkillCategories,
   WorkExperience,
 } from '../shared/resume';
+
+/** What the upload screen hands to the rest of the app. */
+export interface UploadPayload {
+  resumeText: string;
+  targetRole: string;
+  pictureBase64?: string;
+  experienceLevel: ExperienceLevel;
+  /** Optional LinkedIn/job-posting text (F4). */
+  jobDescription?: string;
+  /** Optional text imported from a LinkedIn profile (F4). */
+  profileText?: string;
+}
 
 export type TemplateId =
   | 'reverse-chronological'

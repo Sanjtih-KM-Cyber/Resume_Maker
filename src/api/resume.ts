@@ -1,5 +1,5 @@
 import { apiPost } from './client';
-import type { InterviewCompany, ResumeData } from '../../shared/resume';
+import type { ExperienceLevel, InterviewCompany, ResumeData } from '../../shared/resume';
 import type { ResumeOperation } from '../../shared/resumeOps';
 
 /** The AI edit proposal shape returned by the Copilot endpoints. */
@@ -15,13 +15,18 @@ export type SectionTarget =
   | { type: 'skills' }
   | { type: 'work'; workIndex: number };
 
-export const analyzeResume = (input: { resumeText: string; targetRole: string }) =>
-  apiPost<InterviewCompany[]>('/api/analyze', input);
+export const analyzeResume = (input: {
+  resumeText: string;
+  targetRole: string;
+  experienceLevel: ExperienceLevel;
+}) => apiPost<InterviewCompany[]>('/api/analyze', input);
 
 export const generateResume = (input: {
   resumeText: string;
   targetRole?: string;
   interviewAnswers?: string;
+  experienceLevel: ExperienceLevel;
+  targetJobDescription?: string;
 }) => apiPost<ResumeData>('/api/generate', input);
 
 export const runCopilot = (input: {
@@ -30,6 +35,9 @@ export const runCopilot = (input: {
   conversationHistory: CopilotHistoryMessage[];
   selection?: { workIndex: number; bulletIndex: number };
 }) => apiPost<CopilotPayload>('/api/copilot', input);
+
+export const tailorResume = (input: { resumeData: ResumeData; jobDescription: string }) =>
+  apiPost<CopilotPayload>('/api/tailor', input);
 
 export const regenerateSection = (input: {
   resumeData: ResumeData;
@@ -56,6 +64,9 @@ export const generateOutreach = (input: {
 
 export const syncLinkedIn = (input: { summary: string; title?: string }) =>
   apiPost<{ headline: string; about: string }>('/api/linkedin', input);
+
+export const importLinkedIn = (input: { url: string; kind: 'job' | 'profile' }) =>
+  apiPost<{ text: string; title: string; sourceUrl: string }>('/api/import/linkedin', input);
 
 export const rephraseBullet = (input: {
   bullet: string;

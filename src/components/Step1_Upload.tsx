@@ -1,15 +1,17 @@
 import React, { useRef, useState } from 'react';
-import { Upload, Image as ImageIcon, Briefcase, FileText, FileUp } from 'lucide-react';
+import { Upload, Image as ImageIcon, Briefcase, FileText, FileUp, Linkedin, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import * as pdfjsLib from 'pdfjs-dist';
 import { useToast } from './ToastProvider';
+import { importLinkedIn } from '../api/resume';
+import type { ExperienceLevel, UploadPayload } from '../types';
 
 // Set up pdf.js worker using Vite's ?url to fetch it directly from node_modules
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
 interface Step1Props {
-  onComplete: (resumeText: string, targetRole: string, pictureBase64?: string) => void | Promise<void>;
+  onComplete: (payload: UploadPayload) => void | Promise<void>;
 }
 
 export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
@@ -17,9 +19,34 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
   const [resumeText, setResumeText] = useState('');
   const [targetRole, setTargetRole] = useState('');
   const [pictureBase64, setPictureBase64] = useState<string | undefined>();
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('experienced');
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractionProgress, setExtractionProgress] = useState<{ current: number; total: number } | null>(null);
+
+  // LinkedIn import (optional)
+  const [jobUrl, setJobUrl] = useState('');
+  const [profileUrl, setProfileUrl] = useState('');
+  const [jobDescription, setJobDescription] = useState('');
+  const [profileText, setProfileText] = useState('');
+  const [importing, setImporting] = useState<'job' | 'profile' | null>(null);
+
+  const importLink = async (kind: 'job' | 'profile') => {
+    const url = (kind === 'job' ? jobUrl : profileUrl).trim();
+    if (!url) return;
+
+    setImporting(kind);
+    try {
+      const page = await importLinkedIn({ url, kind });
+      if (kind === 'job') setJobDescription(page.text);
+      else setProfileText(page.text);
+      toast(`${kind === 'job' ? 'Job posting' : 'Profile'} imported.`, 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Import failed. Paste the text instead.', 'error');
+    } finally {
+      setImporting(null);
+    }
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resumeUploadRef = useRef<HTMLInputElement>(null);
@@ -115,7 +142,14 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
     if (!resumeText.trim() || !targetRole.trim()) return;
     setIsLoading(true);
     try {
-      await onComplete(resumeText, targetRole, pictureBase64);
+      await onComplete({
+        resumeText,
+        targetRole,
+        pictureBase64,
+        experienceLevel,
+        jobDescription: jobDescription || undefined,
+        profileText: profileText || undefined,
+      });
     } finally {
       // On success this component unmounts; on failure it must be usable again.
       setIsLoading(false);
@@ -151,6 +185,34 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
             placeholder="e.g. Senior Frontend Engineer"
             className="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 focus:border-transparent outline-none transition-all shadow-sm"
           />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+            Where are you in your career?
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Experience level">
+            {([
+              ['experienced', 'I have work experience', 'We interview you about your companies and roles.'],
+              ['fresher', 'Fresher / early career', 'We focus on projects, coursework and internships.'],
+            ] as const).map(([value, label, hint]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={experienceLevel === value}
+                onClick={() => setExperienceLevel(value)}
+                className={`rounded-2xl border-2 p-3 text-left transition-colors m3-press ${
+                  experienceLevel === value
+                    ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 dark:border-indigo-500'
+                    : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-slate-600'
+                }`}
+              >
+                <span className="block text-sm font-semibold text-slate-800 dark:text-slate-200">{label}</span>
+                <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">{hint}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div>
@@ -196,6 +258,73 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
             placeholder="Paste your textual resume data here, or use the button above to upload a PDF/TXT file."
             className="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 focus:border-transparent outline-none transition-all h-64 resize-none shadow-sm font-mono text-sm"
           />
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+          <p className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+            <Linkedin className="w-4 h-4" />
+            Import from LinkedIn (optional)
+          </p>
+
+          <div className="mt-3 space-y-3">
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={jobUrl}
+                onChange={(e) => setJobUrl(e.target.value)}
+                placeholder="Job posting link"
+                aria-label="LinkedIn job posting link"
+                className="flex-1 min-w-0 px-3 py-2 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-indigo-600"
+              />
+              <button
+                type="button"
+                onClick={() => importLink('job')}
+                disabled={importing !== null || !jobUrl.trim()}
+                className="rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed m3-press"
+              >
+                {importing === 'job' ? 'Importing…' : 'Import'}
+              </button>
+            </div>
+            {jobDescription && (
+              <div className="flex items-start justify-between gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50 p-2 text-[11px] text-emerald-800 dark:text-emerald-300">
+                <span className="line-clamp-2">Job description imported · {jobDescription.length} characters</span>
+                <button type="button" onClick={() => setJobDescription('')} aria-label="Remove imported job description">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={profileUrl}
+                onChange={(e) => setProfileUrl(e.target.value)}
+                placeholder="LinkedIn profile link"
+                aria-label="LinkedIn profile link"
+                className="flex-1 min-w-0 px-3 py-2 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-indigo-600"
+              />
+              <button
+                type="button"
+                onClick={() => importLink('profile')}
+                disabled={importing !== null || !profileUrl.trim()}
+                className="rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed m3-press"
+              >
+                {importing === 'profile' ? 'Importing…' : 'Import'}
+              </button>
+            </div>
+            {profileText && (
+              <div className="flex items-start justify-between gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800/50 p-2 text-[11px] text-emerald-800 dark:text-emerald-300">
+                <span className="line-clamp-2">Profile text imported · {profileText.length} characters</span>
+                <button type="button" onClick={() => setProfileText('')} aria-label="Remove imported profile text">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+            LinkedIn often blocks anonymous imports. If it fails, paste the text in the box above instead.
+          </p>
         </div>
 
         <div>

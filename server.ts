@@ -15,11 +15,13 @@ import { applyResumeOperations, isDestructiveOperation, type ResumeOperation } f
 import { normalizeResume } from "./shared/resumeUtils";
 import { extractResume } from "./server/ai/extraction";
 import { groundingIssues } from "./server/ai/grounding";
+import { fetchLinkedInPage, ImportError } from "./server/importers/linkedin";
 import {
   AnalyzeRequestSchema,
   AnalyzeResponseSchema,
   CopilotRequestSchema,
   CopilotResponseSchema,
+  ImportUrlRequestSchema,
   RegenerateSectionRequestSchema,
   GenerateRequestSchema,
   LinkedinRequestSchema,
@@ -29,6 +31,7 @@ import {
   OutreachRequestSchema,
   RephraseRequestSchema,
   ResumeDataSchema,
+  TailorRequestSchema,
   emptyResume,
   type ResumeData,
 } from "./server/ai/schema";
@@ -40,6 +43,7 @@ import { buildMetricsPrompt } from "./server/prompts/metrics";
 import { buildOutreachPrompt } from "./server/prompts/outreach";
 import { buildRegenerateSectionPrompt } from "./server/prompts/regenerateSection";
 import { buildRephrasePrompt } from "./server/prompts/rephrase";
+import { buildTailorPrompt } from "./server/prompts/tailor";
 
 if (!process.env.GROQ_API_KEY) {
   console.error(
@@ -201,21 +205,40 @@ app.post("/api/analyze", async (req, res) => {
   try {
     // Stage 1: extract facts. Stage 2: questions grounded in those facts.
     const extracted = await extractResume(parsed.data.resumeText, res.locals.requestId);
+    const experienceLevel = parsed.data.experienceLevel;
+    const focusCount =
+      extracted.companies.length + extracted.projects.length + extracted.education.length;
 
-    if (extracted.companies.length === 0) {
+    if (experienceLevel === "experienced" && extracted.companies.length === 0) {
       return sendError(
         res,
         422,
         "NO_WORK_EXPERIENCE",
-        "We couldn't find any work experience in that document. Add or fix your work history and try again."
+        "We couldn't find any work experience in that document. Add your work history, or choose the fresher option and try again."
       );
+    }
+
+    // Fresher with nothing to ask about: offer a generic starting point.
+    if (experienceLevel === "fresher" && focusCount === 0) {
+      return res.json([
+        {
+          companyName: "Your background",
+          roleTitle: "Fresher",
+          tenureYears: 0,
+          questions: [
+            "Which projects, coursework or activities are you most proud of?",
+            "Which tools and technologies have you used the most?",
+          ],
+        },
+      ]);
     }
 
     const data = await generateJson({
       task: "analyze",
       ...buildAnalyzePrompt({
-        companies: extracted.companies,
+        extracted,
         targetRole: parsed.data.targetRole,
+        experienceLevel,
       }),
       schema: AnalyzeResponseSchema,
       maxTokens: 1200,
@@ -242,6 +265,7 @@ app.post("/api/generate", async (req, res) => {
       parsed.data.resumeText,
       parsed.data.interviewAnswers,
       extracted.companies.flatMap((company) => company.achievements).join("\n"),
+      extracted.projects.flatMap((project) => [project.title, project.description]).join("\n"),
     ].join("\n");
 
     const base = emptyResume();
@@ -251,6 +275,8 @@ app.post("/api/generate", async (req, res) => {
         targetRole: parsed.data.targetRole,
         interviewAnswers: parsed.data.interviewAnswers,
         extracted,
+        experienceLevel: parsed.data.experienceLevel,
+        targetJobDescription: parsed.data.targetJobDescription,
       }),
       schema: ResumeDataSchema,
       maxTokens: 3200,
@@ -377,6 +403,63 @@ app.post("/api/regenerate-section", async (req, res) => {
 
     res.json(proposal);
   } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+const TAILOR_ALLOWED = new Set<ResumeOperation["op"]>([
+  "rewrite_summary",
+  "set_skills",
+  "replace_bullet",
+]);
+
+// API Route: Tailor the resume to a job description (non-destructive)
+app.post("/api/tailor", async (req, res) => {
+  const parsed = TailorRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    const base = parsed.data.resumeData;
+    const proposal = await generateJson({
+      task: "copilot",
+      ...buildTailorPrompt(parsed.data),
+      schema: CopilotResponseSchema,
+      maxTokens: 1200,
+      prepare: (raw) => {
+        const result = CopilotResponseSchema.parse(raw);
+        const disallowed = result.operations.filter((operation) => !TAILOR_ALLOWED.has(operation.op));
+        if (disallowed.length > 0) {
+          throw new Error(
+            `Operations ${disallowed.map((operation) => operation.op).join(", ")} are not allowed here. ` +
+              "Use only rewrite_summary, set_skills and replace_bullet."
+          );
+        }
+        applyResumeOperations(base, result.operations);
+        return result;
+      },
+      requestId: res.locals.requestId,
+    });
+
+    res.json(proposal);
+  } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+// API Route: Import a LinkedIn job posting or profile page
+app.post("/api/import/linkedin", async (req, res) => {
+  const parsed = ImportUrlRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    const page = await fetchLinkedInPage(parsed.data.url);
+    res.json(page);
+  } catch (error) {
+    if (error instanceof ImportError) {
+      const status =
+        error.code === "INVALID_URL" ? 400 : error.code === "BLOCKED" ? 422 : error.code === "TOO_LARGE" ? 413 : 502;
+      return sendError(res, status, error.code, error.message);
+    }
     handleApiError(req, res, error);
   }
 });

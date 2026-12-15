@@ -17,6 +17,7 @@ import { OutreachPanel } from './workspace/OutreachPanel';
 import { ExperienceEditor } from './workspace/ExperienceEditor';
 import { SectionRegenerateButton } from './workspace/SectionRegenerateButton';
 import { ToggleSwitch } from './workspace/ToggleSwitch';
+import { AtsScoreCard } from './workspace/AtsScoreCard';
 import { rephraseBullet } from '../api/resume';
 import { AnimatePresence, motion } from 'motion/react';
 import { Redo2, Sparkles, Undo2 } from 'lucide-react';
@@ -117,6 +118,13 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
 
   const regenerateDisabled = !!copilot.regenerating || !!copilot.proposal;
 
+  /** Adds a missing job keyword to the tools list (deduped). */
+  const addKeyword = (keyword: string) => {
+    const current = data.skills?.technicalTools ?? [];
+    if (current.some((skill) => skill.toLowerCase() === keyword.toLowerCase())) return;
+    actions.updateSkillCategory('technicalTools', [...current, keyword].join(', '));
+  };
+
   return (
     <div className="flex flex-col lg:flex-row h-full overflow-hidden glass rounded-[2rem]">
       {/* LEFT: editing */}
@@ -174,6 +182,14 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
             <OutreachPanel outreach={outreach} />
           ) : (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+              <AtsScoreCard
+                data={data}
+                onAddKeyword={addKeyword}
+                onOptimize={copilot.tailor}
+                optimizing={copilot.regenerating === 'tailor'}
+                disabled={regenerateDisabled}
+              />
+
               {/* CONDITIONAL SECTIONS */}
               <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-indigo-100 dark:border-indigo-900/50 shadow-sm border-t-4 border-t-indigo-600">
                 <h3 className="text-lg font-bold text-slate-800 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2 mb-4">
@@ -336,7 +352,7 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
         <button
           type="button"
           onClick={() => copilot.setIsOpen(true)}
-          className={`absolute bottom-6 right-6 p-4 rounded-full shadow-2xl bg-indigo-600 hover:bg-indigo-700 text-white transition-transform ${copilot.isOpen ? 'scale-0' : 'scale-100'} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/50 flex items-center justify-center`}
+          className={`absolute bottom-6 right-6 z-30 p-4 rounded-full shadow-2xl bg-indigo-600 hover:bg-indigo-700 text-white transition-transform ${copilot.isOpen ? 'scale-0' : 'scale-100'} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/50 flex items-center justify-center`}
           aria-label="Open Copilot"
         >
           <Sparkles className="w-6 h-6" />

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Step1_Upload } from './components/Step1_Upload';
 import { Step2_Interview } from './components/Step2_Interview';
 import { Step3_Workspace } from './components/Step3_Workspace';
-import { AppStep, ResumeData, InterviewCompany, WorkspaceTab } from './types';
+import { AppStep, ResumeData, InterviewCompany, WorkspaceTab, UploadPayload } from './types';
 import { analyzeResume, generateResume } from './api/resume';
 import { motion, AnimatePresence } from 'motion/react';
 import { useToast } from './components/ToastProvider';
@@ -17,7 +17,7 @@ import { DESTINATION_COPY, type Destination } from './components/shell/navigatio
 
 export default function App() {
   const [step, setStep] = useState<AppStep>('upload');
-  const [extractedData, setExtractedData] = useState<{ resumeText: string; targetRole: string; pictureBase64?: string } | null>(null);
+  const [extractedData, setExtractedData] = useState<UploadPayload | null>(null);
   const [interviewQuestions, setInterviewQuestions] = useState<InterviewCompany[]>([]);
   const [finalResumeData, setFinalResumeData] = useState<ResumeData | null>(null);
   const [savedSession, setSavedSession] = useState<PersistedWorkspace | null>(() => loadWorkspace());
@@ -51,17 +51,24 @@ export default function App() {
     setStep('workspace');
   };
 
-  // Step 1 -> 2: analyze the upload and generate interview questions.
-  const handleUploadComplete = async (resumeText: string, targetRole: string, pictureBase64?: string) => {
-    try {
-      setExtractedData({ resumeText, targetRole, pictureBase64 });
+  const combinedResumeText = (payload: UploadPayload) =>
+    [payload.resumeText, payload.profileText].filter(Boolean).join('\n\n');
 
-      const questions = await analyzeResume({ resumeText, targetRole });
+  // Step 1 -> 2: analyze the upload and generate interview questions.
+  const handleUploadComplete = async (payload: UploadPayload) => {
+    try {
+      setExtractedData(payload);
+
+      const questions = await analyzeResume({
+        resumeText: combinedResumeText(payload),
+        targetRole: payload.targetRole,
+        experienceLevel: payload.experienceLevel,
+      });
 
       if (!questions || questions.length === 0) {
         // No follow-ups needed: go straight to generation.
         setStep('workspace');
-        handleInterviewComplete('No work experiences found requiring follow-up.', { resumeText, targetRole, pictureBase64 });
+        await handleInterviewComplete('No follow-up questions were needed.');
       } else {
         setInterviewQuestions(questions);
         setStep('interview');
@@ -72,23 +79,21 @@ export default function App() {
   };
 
   // Step 2 -> 3: compile the structured resume.
-  const handleInterviewComplete = async (
-    answers: string,
-    overrideData?: { resumeText: string; targetRole: string; pictureBase64?: string }
-  ) => {
+  const handleInterviewComplete = async (answers: string) => {
     try {
+      if (!extractedData) throw new Error('Missing upload data. Please upload your resume again.');
       setStep('workspace');
 
-      const currentData = overrideData || extractedData;
-
       const data = await generateResume({
-        resumeText: currentData?.resumeText ?? '',
-        targetRole: currentData?.targetRole,
+        resumeText: combinedResumeText(extractedData),
+        targetRole: extractedData.targetRole,
         interviewAnswers: answers,
+        experienceLevel: extractedData.experienceLevel,
+        targetJobDescription: extractedData.jobDescription,
       });
 
-      if (currentData?.pictureBase64) {
-        data.profileImageBase64 = currentData.pictureBase64;
+      if (extractedData.pictureBase64) {
+        data.profileImageBase64 = extractedData.pictureBase64;
       }
 
       setFinalResumeData(data);
@@ -96,7 +101,8 @@ export default function App() {
       // The workspace autosaves from here on; drop the old snapshot eagerly.
       clearWorkspace();
       setSavedSession(null);
-      setInitialTemplate(undefined);
+      // Freshers start on an education-forward template.
+      setInitialTemplate(extractedData.experienceLevel === 'fresher' ? 'entry-level' : undefined);
     } catch (err: any) {
       toast(err.message || 'An error occurred during generation', 'error');
       setStep('upload'); // Revert to upload if initial generation fails

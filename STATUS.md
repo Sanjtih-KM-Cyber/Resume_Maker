@@ -9,9 +9,9 @@ Last updated: 2026-12-15
 
 | | |
 |---|---|
-| Current phase | Feature track — F1 done, F2 next |
-| Status | In progress |
-| Next action | F2: fresher / first-timer workflow |
+| Current phase | Feature track complete (F1-F4) |
+| Status | Done |
+| Next action | Redeploy Render + Vercel and smoke-test the new flows |
 | Blocked on | Nothing |
 
 ## Session log
@@ -146,6 +146,22 @@ Last updated: 2026-12-15
   - per-task output caps (`max_tokens`) for every endpoint;
   - the generation prompt no longer repeats the raw resume text (it was sent alongside the extracted facts).
 - **Note:** the account's gpt-oss-120b tier allows 8,000 tokens/minute, so large resumes can still hit the limit; the retry now waits it out. The `TT: undefined function` line is a harmless pdf.js font warning.
+
+### 2026-12-15 (session 15)
+- **F2 delivered: fresher / first-timer workflow.**
+  - Experience-level selector on upload; the level travels with the analyze and generate requests.
+  - Extraction now also captures projects, coursework, awards and certifications.
+  - Fresher mode skips the `422 NO_WORK_EXPERIENCE` gate, interviews about projects/education (generic fallback if there is nothing), and uses a fresher-specific generation prompt.
+  - Empty-state copy in the experience editor; freshers start on the `entry-level` template.
+- **F3 delivered: ATS score & optimizer.**
+  - `shared/ats.ts`: deterministic 0-100 audit (contact, sections, quantified impact, action verbs, bullet quality, job keywords, formatting, length) with suggestions.
+  - `workspace/AtsScoreCard`: live score, per-category bars, missing-keyword chips (one-click add), job-description input.
+  - `/api/tailor` + prompt: non-destructive job alignment (summary/skills/bullets only), reviewed through the Copilot diff.
+- **F4 delivered: LinkedIn import.**
+  - `server/importers/linkedin.ts` + `/api/import/linkedin`: linkedin.com-only URLs (re-checked after redirects), 10s timeout, 2 MB cap, login-wall detection, clear errors with a paste fallback.
+  - Upload screen has job-link and profile-link imports; imported profile text joins the resume source, the job description feeds generation.
+- **Also fixed:** the Copilot button was under the PDF loading overlay (z-index), which the e2e caught.
+- **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (59 tests in 8 files), `npm run build`, `npm run eval`, and `npm run e2e` all pass.
 
 ## Done
 

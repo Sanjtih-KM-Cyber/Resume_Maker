@@ -42,6 +42,13 @@ export const ExperienceEditor = ({
       </button>
     </div>
 
+    {(data.workExperience || []).length === 0 && (
+      <div className="rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-5 mb-4 text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+        No work experience yet. Add internships, freelance or part-time work here - or leave it empty if
+        you are a fresher: your projects and education are already in the document.
+      </div>
+    )}
+
     {(data.workExperience || []).map((wk, i) => (
       <div
         key={wk.id ?? i}

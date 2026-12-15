@@ -94,7 +94,7 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
             </div>
             <div>
               <h2 className="text-xl font-bold text-slate-800 dark:text-white">
-                Step {currentStep + 1} of {questions.length}: Optimizing your time at {currentCompany.companyName}
+                Step {currentStep + 1} of {questions.length}: Tell us more about {currentCompany.companyName}
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">
                 Role: {currentCompany.roleTitle}

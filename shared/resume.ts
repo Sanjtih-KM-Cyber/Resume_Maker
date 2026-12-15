@@ -72,3 +72,6 @@ export interface InterviewCompany {
   tenureYears: number;
   questions: string[];
 }
+
+/** Drives the fresher vs. experienced pipeline. */
+export type ExperienceLevel = 'fresher' | 'experienced';

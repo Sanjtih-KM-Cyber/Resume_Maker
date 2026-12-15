@@ -169,26 +169,27 @@ New product work requested after the rework. Same rules: each item is done only 
 
 ## F2 - Fresher / first-timer workflow
 
-- [ ] Experience-level mode (`fresher` | `experienced`) on upload, persisted with the request.
-- [ ] Extraction also captures projects, coursework, hackathons and certifications.
-- [ ] Fresher mode never returns `422 NO_WORK_EXPERIENCE`; it interviews about projects/education instead.
-- [ ] Fresher-specific generation prompt (education/projects first, skills-forward, no fake tenure).
-- [ ] Workspace empty states for missing work history; education-first template default.
+- [x] Experience-level mode (`fresher` | `experienced`) on upload, sent with both the analyze and generate requests.
+- [x] Extraction also captures projects, coursework, awards/hackathons and certifications.
+- [x] Fresher mode never returns `422 NO_WORK_EXPERIENCE`; it interviews about projects/education instead (with a generic fallback when there is nothing to ask about).
+- [x] Fresher-specific generation prompt (education/projects first, skills-forward, no fake tenure).
+- [x] Workspace empty state for missing work history; freshers start on the education-forward `entry-level` template.
 
 ## F3 - ATS accuracy score & optimizer
 
-- [ ] Deterministic scorer in `shared/ats.ts` (keyword coverage vs job description, contact completeness, quantified bullets, action verbs, repeated words, section presence, length).
-- [ ] Score card in the workspace with a per-category breakdown and concrete suggestions.
-- [ ] Missing-keyword list with one-click insertion into summary/skills.
-- [ ] Optional job description input that feeds both the score and the generation prompt.
+- [x] Deterministic scorer in `shared/ats.ts` (keyword coverage vs job description, contact completeness, quantified bullets, action verbs, bullet quality, section presence, formatting, length), normalized to 0-100 and unit-tested.
+- [x] Score card in the workspace with a per-category breakdown and concrete suggestions (`workspace/AtsScoreCard`).
+- [x] Missing-keyword list with one-click insertion into the tools list.
+- [x] Job description input feeding the score, plus an "Optimize for this job" action (`/api/tailor`, non-destructive operations only) reviewed through the Copilot diff.
+- [x] A job description supplied at upload time is also fed into generation.
 
 ## F4 - LinkedIn job / profile import
 
-- [ ] `POST /api/import/linkedin` with strict URL validation (https, `linkedin.com` host only), timeout and size cap.
-- [ ] Job link -> job description text -> tailored generation.
-- [ ] Profile link -> best-effort text (LinkedIn often blocks it) with a clear message and a paste fallback.
-- [ ] Upload screen accepts job link, profile link, resume text, or any combination.
-- [ ] Never bypass a login wall; respect robots/ToS.
+- [x] `POST /api/import/linkedin` with strict URL validation (http(s), `linkedin.com` or a subdomain only, redirects re-checked), 10s timeout and a 2 MB size cap.
+- [x] Job link -> job description text -> tailored generation.
+- [x] Profile link -> best-effort text (LinkedIn often blocks it) with a clear message and a paste fallback.
+- [x] Upload screen accepts job link, profile link, resume text, or any combination.
+- [x] Never bypass a login wall; login-wall responses are detected and reported.
 
 ---
 

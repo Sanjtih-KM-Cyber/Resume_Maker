@@ -132,15 +132,39 @@ export const emptyResume = (): ResumeData => ({
 // Request bodies
 // ---------------------------------------------------------------------------
 
+export const ExperienceLevelSchema = z.enum(['fresher', 'experienced']).default('experienced');
+
 export const AnalyzeRequestSchema = z.object({
   resumeText: nonEmptyText('resumeText'),
   targetRole: nonEmptyText('targetRole'),
+  experienceLevel: ExperienceLevelSchema,
 });
 
 export const GenerateRequestSchema = z.object({
   resumeText: nonEmptyText('resumeText'),
   targetRole: text(),
   interviewAnswers: text(),
+  experienceLevel: ExperienceLevelSchema,
+  targetJobDescription: text(),
+});
+
+export const TailorRequestSchema = z.object({
+  resumeData: ResumeDataSchema,
+  jobDescription: nonEmptyText('jobDescription'),
+});
+
+const isUrl = (value: string) => {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
+
+export const ImportUrlRequestSchema = z.object({
+  url: z.string().trim().max(2048).refine(isUrl, 'Enter a valid http(s) URL'),
+  kind: z.enum(['job', 'profile']).default('job'),
 });
 
 export const CopilotHistoryMessageSchema = z.object({
@@ -238,6 +262,12 @@ export const ExtractedCompanySchema = z.object({
   technologies: textArray(),
 });
 
+export const ExtractedProjectSchema = z.object({
+  title: text(),
+  description: text(),
+  technologies: textArray(),
+});
+
 export const ExtractedResumeSchema = z.object({
   contactInfo: z
     .object({
@@ -249,7 +279,10 @@ export const ExtractedResumeSchema = z.object({
     .prefault({}),
   companies: z.array(ExtractedCompanySchema).default([]),
   education: z.array(EducationSchema).default([]),
+  projects: z.array(ExtractedProjectSchema).default([]),
   skills: textArray(),
+  coursework: textArray(),
+  awards: textArray(),
   certifications: textArray(),
 });
 

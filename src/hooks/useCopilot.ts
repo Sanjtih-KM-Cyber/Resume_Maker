@@ -4,6 +4,7 @@ import { applyResumeOperations, type ResumeOperation } from '../../shared/resume
 import {
   regenerateSection as regenerateSectionApi,
   runCopilot,
+  tailorResume,
   type CopilotHistoryMessage,
   type SectionTarget,
 } from '../api/resume';
@@ -115,6 +116,27 @@ export function useCopilot(data: ResumeData, commit: (data: ResumeData) => void)
     }
   };
 
+  /** Aligns the resume with a job description (summary, skills, bullets). */
+  const tailor = async (jobDescription: string) => {
+    if (!jobDescription.trim() || regenerating || proposal) return;
+
+    setRegenerating('tailor');
+    try {
+      const result = await tailorResume({ resumeData: data, jobDescription });
+      if (result.operations.length) {
+        setProposal({ operations: result.operations, explanation: result.explanation, base: data });
+        setIsOpen(true);
+      } else {
+        say(result.explanation || 'No changes needed.');
+      }
+    } catch (error) {
+      say(error instanceof Error ? error.message : 'Failed to tailor the resume.');
+      setIsOpen(true);
+    } finally {
+      setRegenerating(null);
+    }
+  };
+
   const proposalIsStale = proposal !== null && data !== proposal.base;
   const isSelectionValid =
     selection !== null &&
@@ -138,6 +160,7 @@ export function useCopilot(data: ResumeData, commit: (data: ResumeData) => void)
     apply,
     discard,
     regenerate,
+    tailor,
   };
 }
 
