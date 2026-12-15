@@ -1,0 +1,77 @@
+// The document model lives in `shared/` so the client and server agree on it.
+export type {
+  ContactInfo,
+  Education,
+  InterviewCompany,
+  Project,
+  ResumeData,
+  ResumePreferences,
+  SkillCategories,
+  WorkExperience,
+} from '../shared/resume';
+
+export type TemplateId =
+  | 'reverse-chronological'
+  | 'minimalist'
+  | 'executive'
+  | 'ats-max'
+  | 'one-page-condensed'
+  | 'combination-hybrid'
+  | 'technical'
+  | 'project-focused'
+  | 'startup-minimal'
+  | 'targeted-precision'
+  | 'functional-skills'
+  | 'career-changer'
+  | 'entry-level'
+  | 'internship-academic'
+  | 'modern-two-column'
+  | 'creative-pic'
+  | 'corporate-pic'
+  | 'hybrid-sidebar'
+  | 'academic-cv'
+  | 'portfolio-link-grid'
+  | 'modern-navy-sidebar'
+  | 'creative-teal-split'
+  | 'executive-gold-accent'
+  | 'emerald-tech-grid'
+  | 'corporate-slate'
+  | 'warm-amber'
+  | 'royal-purple'
+  | 'minimalist-crimson'
+  | 'vibrant-azure'
+  | 'coral-accent'
+  | 'monochrome-minimal'
+  | 'forest-green-structure'
+  | 'vibrant_creative'
+  | 'editorial_modern'
+  | 'startup_bold'
+  | 'minimal_pop'
+  | 'compact_hybrid'
+  | 'fresh_canvas'
+  | 'boardroom_elite'
+  | 'global_enterprise'
+  | 'mergers_acquisitions'
+  | 'sovereign_governance'
+  | 'eminent_authority'
+  | 'strategic_scale'
+  | 'operational_excellence'
+  | 'cross_functional'
+  | 'p_l_champion'
+  | 'agile_transformation'
+  | 'faang_optimized'
+  | 'matrix_functional'
+  | 'systems_architect'
+  | 'algorithmic_clean'
+  | 'devops_scale'
+  // 2026 collection
+  | 'signal-2026'
+  | 'mono-grid-2026'
+  | 'editorial-serif-2026'
+  | 'quiet-luxury-2026'
+  | 'kinetic-sidebar-2026'
+  | 'terminal-2026'
+  | 'aurora-split-2026'
+  | 'ledger-2026';
+
+export type AppStep = 'upload' | 'interview' | 'workspace';

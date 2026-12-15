@@ -1,0 +1,22 @@
+# Backend deployment (Render). The frontend is deployed separately on Vercel.
+#
+# Required env vars in the Render dashboard:
+#   GROQ_API_KEY  - the Groq key
+#   CORS_ORIGINS  - the Vercel origin, e.g. https://your-app.vercel.app
+#
+# The frontend (Vercel) needs VITE_API_URL pointing at this service's URL.
+services:
+  - type: web
+    name: resumai-backend
+    env: node
+    # The API doesn't need the frontend bundle; build only the server.
+    buildCommand: npm ci && npm run build:server
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: GROQ_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
