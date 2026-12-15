@@ -1,445 +1,516 @@
+import 'dotenv/config';
 import express from "express";
 import path from "path";
+import { existsSync } from "fs";
+import { randomUUID } from "crypto";
 import { createServer as createViteServer } from "vite";
-import Groq from "groq-sdk";
-import * as dotenv from "dotenv";
 import cors from "cors";
+import helmet from "helmet";
+import compression from "compression";
+import type { ZodError } from "zod";
+import { rateLimit } from "./server/middleware/rateLimit";
+import { AiError, generateJson, generateText } from "./server/ai/groq";
+import { deepMergeResume, resumeInvariantIssues } from "./server/ai/merge";
+import { applyResumeOperations, isDestructiveOperation, type ResumeOperation } from "./shared/resumeOps";
+import { normalizeResume } from "./shared/resumeUtils";
+import { extractResume } from "./server/ai/extraction";
+import { groundingIssues } from "./server/ai/grounding";
+import {
+  AnalyzeRequestSchema,
+  AnalyzeResponseSchema,
+  CopilotRequestSchema,
+  CopilotResponseSchema,
+  RegenerateSectionRequestSchema,
+  GenerateRequestSchema,
+  LinkedinRequestSchema,
+  LinkedinResponseSchema,
+  MetricsRequestSchema,
+  MetricsResponseSchema,
+  OutreachRequestSchema,
+  RephraseRequestSchema,
+  ResumeDataSchema,
+  emptyResume,
+  type ResumeData,
+} from "./server/ai/schema";
+import { buildAnalyzePrompt } from "./server/prompts/analyze";
+import { buildCopilotPrompt } from "./server/prompts/copilot";
+import { buildGeneratePrompt } from "./server/prompts/generate";
+import { buildLinkedinPrompt } from "./server/prompts/linkedin";
+import { buildMetricsPrompt } from "./server/prompts/metrics";
+import { buildOutreachPrompt } from "./server/prompts/outreach";
+import { buildRegenerateSectionPrompt } from "./server/prompts/regenerateSection";
+import { buildRephrasePrompt } from "./server/prompts/rephrase";
 
-dotenv.config();
+if (!process.env.GROQ_API_KEY) {
+  console.error(
+    "[fatal] GROQ_API_KEY is not set. Add it to your .env file (see .env.example) and restart."
+  );
+  process.exit(1);
+}
 
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
+const app = express();
+
+const parsedPort = Number(process.env.PORT);
+const PORT =
+  Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort < 65536 ? parsedPort : 3000;
+
+// Behind a reverse proxy (Render, etc.) this makes req.ip the real client IP,
+// which the rate limiter keys on.
+app.set("trust proxy", process.env.NODE_ENV === "production" ? 1 : false);
+app.disable("x-powered-by");
+
+// Security headers. A strict CSP is only safe in production: Vite's dev client
+// needs inline scripts and websockets.
+const extraConnectSrc = (process.env.CSP_CONNECT_SRC || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(
+  helmet({
+    contentSecurityPolicy:
+      process.env.NODE_ENV === "production"
+        ? {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'"],
+              // React inline styles + Tailwind.
+              styleSrc: ["'self'", "'unsafe-inline'"],
+              imgSrc: ["'self'", "data:", "blob:"],
+              fontSrc: ["'self'", "data:"],
+              connectSrc: ["'self'", ...extraConnectSrc],
+              // pdf.js worker.
+              workerSrc: ["'self'", "blob:"],
+              objectSrc: ["'none'"],
+              frameAncestors: ["'none'"],
+            },
+          }
+        : false,
+  })
+);
+
+app.use(compression());
+
+// Same-origin by default. Set CORS_ORIGINS (comma separated) only when the
+// frontend is hosted on a different origin than this API.
+const allowedOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (allowedOrigins.length > 0) {
+  app.use(
+    cors({
+      origin: allowedOrigins,
+      methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization"],
+    })
+  );
+}
+
+app.use(express.json({ limit: "5mb" }));
+
+app.use((req, res, next) => {
+  const id = req.header("x-request-id") || randomUUID();
+  res.locals.requestId = id;
+  res.setHeader("x-request-id", id);
+
+  const startedAt = Date.now();
+  res.on("finish", () => {
+    console.log(
+      `[http] ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - startedAt}ms id=${id}`
+    );
+  });
+
+  next();
 });
 
-  const app = express();
-  const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
+// Abuse protection for the paid LLM endpoints.
+app.use(
+  "/api",
+  rateLimit({
+    windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 60_000,
+    max: Number(process.env.RATE_LIMIT_MAX) || 30,
+  })
+);
 
-  // Enable CORS for frontend connection
-  app.use(cors({
-    origin: "*", // Allow all origins to prevent Vercel/Render CORS friction
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
-  }));
-  app.use(express.json({ limit: '50mb' }));
-
-  // API Route: Analyze (Generates missing metrics/follow-up questions)
-  app.post("/api/analyze", async (req, res) => {
-    try {
-      const { resumeText, targetRole } = req.body;
-
-      if (!resumeText || !targetRole) {
-        return res.status(400).json({ error: "Missing resumeText or targetRole" });
-      }
-
-      const prompt = `Analyze this resume against the target role of "${targetRole}". 
-Identify all work experiences (companies) listed in the resume.
-For each company, evaluate the provided title against the target job description and generate contextual questions targeting missing metrics, scale, budgets, team sizes, or specific project outcome numbers.
-Generate exactly 1 to 2 hyper-focused, metric-driven questions custom to this role and company.
-CRITICAL CONSTRAINT: If you detect an employment duration at a single company that exceeds 4 years, you MUST programmatically inject a mandatory scheduling question into that specific company's question array: "You spent X years at [Company Name]. To ensure the ATS registers your upward mobility, what internal title promotions, tier advancements, or scope changes did you achieve during this time?"
-
-Return a strictly formatted JSON object containing a single key "results" which is an array where each object maps to this schema:
-{
-  "companyName": string,
-  "roleTitle": string,
-  "tenureYears": number,
-  "questions": string[] // Exactly 1 to 2 (or 3 if tenure > 4) hyper-focused questions
-}
-Resume:
-${resumeText}`;
-
-      const response = await groq.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-
-      const text = response.choices[0]?.message?.content || "{}";
-            let parsed;
-      try {
-        parsed = JSON.parse(text);
-      } catch (e) {
-        const jsonMatch = text.match(/[\[\{].*[\]\}]/s);
-        if (jsonMatch) {
-          try {
-             parsed = JSON.parse(jsonMatch[0]);
-          } catch(e2) {
-             parsed = { results: [] };
-          }
-        } else {
-          parsed = { results: [] };
-        }
-      }
-
-      // Some Groq models might return the array directly despite the prompt
-      let finalResults = [];
-      if (Array.isArray(parsed)) {
-        finalResults = parsed;
-      } else if (parsed && Array.isArray(parsed.results)) {
-        finalResults = parsed.results;
-      } else if (parsed && parsed.companyName) {
-        // If it accidentally returned a single object instead of array
-        finalResults = [parsed];
-      }
-
-      res.json(finalResults);
-    } catch (error: any) {
-      console.error(error);
-      res.status(500).json({ error: error.message });
-    }
+const sendError = (
+  res: express.Response,
+  status: number,
+  code: string,
+  message: string,
+  details?: unknown
+) =>
+  res.status(status).json({
+    error: { code, message, ...(details === undefined ? {} : { details }) },
   });
 
-  // API Route: Generate (Compiles final JSON)
-  app.post("/api/generate", async (req, res) => {
-    try {
-      const { resumeText, targetRole, interviewAnswers } = req.body;
+const sendValidationError = (res: express.Response, error: ZodError) =>
+  sendError(
+    res,
+    400,
+    "VALIDATION_ERROR",
+    "Invalid request.",
+    error.issues.map((issue) => ({
+      path: issue.path.join("."),
+      message: issue.message,
+    }))
+  );
 
-      const prompt = `Act as an expert ATS Resume Writer. I need to convert a messy resume and interview answers into a perfectly structured JSON object matching the target role of "${targetRole || 'Professional'}".
-      
-Original Resume:
-${resumeText || 'Make one up based on role'}
+const handleApiError = (req: express.Request, res: express.Response, error: unknown) => {
+  const requestId = res.locals.requestId as string | undefined;
 
-Interview Answers mapping to missing data gaps:
-${interviewAnswers || 'None'}
-
-Create an optimized resume JSON structure based on this information. 
-CRITICAL DATA CONSTRAINTS:
-
-THE 0-50 YEAR CAREER MATRIX:
-You must determine the candidate's exact years of experience based on the earliest date in their work history and map their entire linguistic profile to one of the following brackets.
-- 0–3 Years (Entry/Junior): Focus on execution, specific tools, and granular metrics or outputs.
-- 3–8 Years (Mid-Level): Focus on project ownership, cross-functional collaboration, system optimization, and localized team leadership. Translate basic tasks into metrics or business unit KPIs.
-- 8–10 Years (Strategy): Focus on strategic vision mapping, multi-team leadership, localized budget management, operational scaling, and aligning technical execution with long-term business goals.
-- 10–15 Years (Executive): Focus on entire business unit or departmental transformation, heavy P&L/budget ownership, portfolio diversification, organizational architecture, and setting multi-year operational roadmaps.
-- 15–20 Years (Enterprise Transformation): Focus on corporate governance, enterprise-wide change management, global strategy alignment, board-level reporting, and orchestrating massive cross-departmental capital allocation.
-- 20–30 Years (Industry Veteran / Board Level): Focus on macroeconomic navigation, market-defining mergers and acquisitions (M&A), regulatory or compliance steering, and advising public or private boards on long-term corporate viability.
-- 30–50 Years (Legacy / Eminent Industry Authority): Focus on lifetime industry impact, shaping global sector policy or foundational architectural standards, piloting organization-wide legacy preservation, and high-altitude economic steering.
-
-PHRASING & EXPECTATION RULES:
-- Brackets 0–7 Years: Heavy emphasis on hard skills, specific technical tool stacks, and clear, localized metrics. Use active, operational verbs like Engineered, Developed, Optimized, Streamlined, and Maintained.
-- Brackets 8–20 Years: You MUST completely drop task-level descriptions (no basic software tools or day-to-day administrative tasks). Highlight P&L scope, organizational scale, and cross-functional changes. Language shifts entirely to visionary, commanding verbs like Orchestrated, Spearheaded, Championed, Restructured, and Catalyzed.
-- Brackets 20–50 Years: High-level curation. At this stage, reserve 80% of space for board placements, massive turnarounds, joint ventures, or industry-wide contributions. Use high-altitude governance verbs like Steered, Advised, Structured, Formulated, and Governed.
-
-Weave the Google X-Y-Z formula (Accomplished X, measured by Y, by doing Z) naturally into these frameworks.
-
-THE RESUME PAGE-BUDGET & CURATION RULES (Enforce these constraints on the density of your output):
-1. BRACKETS 0–4 YEARS: Layout must be highly dense and compressed. Optimize sentence lengths so it fits onto a single page canvas.
-2. BRACKETS 5–15 YEARS: Expect a solid 2 Pages. Do not compromise readability by crushing text. Write robust, detailed paragraphs.
-3. BRACKETS 15–30 YEARS: The 80/20 REAL ESTATE RULE (Chronological Curation). Allocate 80% of the text weight to the last 10-12 years, but DO NOT drop bullets completely. Condense older roles to 1-2 highly impactful bullets instead of dropping them.
-4. BRACKETS 30–50 YEARS: Focus heavily on high-altitude summaries of systemic corporate turnarounds, board seats, and lifetime industry contributions. Condense older history to 1 powerful bullet per role to prevent multi-page bloat without losing the data points.
-
-MULTI-PAGE & ANTI-TRUNCATION SAFEGUARD:
-While enforcing the curation rules above, you are strictly forbidden from randomly slicing or dropping entire historical company blocks from the state array. Maintain the layout budget by compressing the text weight of individual bullet points rather than omitting entire history records.
-
-5. "skills": Group into 3 distinct arrays based on the target role: Core Expertise, Technical Tools, Methodologies.
-6. TYPO CORRECTION: Actively sanitize text input. Standardize acronyms (e.g. O2C not 02C) and act as a professional proofreader.
-7. PROMOTIONS: If an employment duration at a single company exceeds 4 years and involves title promotions, split them into separate chronological sub-headings as distinct items within workExperience, ordered from newest to oldest.
-8. TRUTH & INTEGRITY: You are strictly forbidden from fabricating facts. HOWEVER, you MUST formulate professional achievements into the Google X-Y-Z format ("Accomplished [X], as measured by [Y], by doing [Z]"). If exact metrics aren't provided, use qualitative impact measures (e.g. "scaled system architecture to handle enterprise workloads", "reduced operational latency", "improved cross-functional alignment").
-9. ATS OPTIMIZATION (CRITICAL): Ensure impeccable spelling and grammar. Never use the exact same action verb (e.g., "Managed", "Developed") more than once per company. Diversify vocabulary (e.g., Orchestrated, Architected, Spearheaded, Championed, Formulated). Quantify impact wherever logically inferable without lying.
-
-You MUST return a JSON object with the following structure:
-{
-  "contactInfo": {
-    "fullName": "string",
-    "email": "string",
-    "phone": "string",
-    "location": "string",
-    "targetTitle": "string"
-  },
-  "professionalSummary": "string",
-  "skills": {
-    "coreExpertise": ["string"],
-    "technicalTools": ["string"],
-    "methodologies": ["string"]
-  },
-  "workExperience": [
-    {
-      "company": "string",
-      "roleTitle": "string",
-      "dates": "string (MM/YYYY)",
-      "location": "string",
-      "bullets": ["string (Google X-Y-Z formula)"],
-      "pageBreakBefore": "boolean (optional, set to true if user explicitly requests to move this job to the next page)"
-    }
-  ],
-  "education": [
-    {
-      "institution": "string",
-      "degree": "string",
-      "graduationYear": "string"
-    }
-  ],
-  "linkedinUrl": "string (optional)",
-  "portfolioUrl": "string (optional)",
-  "certifications": ["string (optional)"],
-  "projects": [
-    {
-      "title": "string",
-      "description": "string"
-    }
-  ],
-  "languages": ["string (optional)"]
-}`;
-
-      const response = await groq.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-      
-      const text = response.choices[0]?.message?.content || "{}";
-            let parsed;
-      try {
-        parsed = JSON.parse(text);
-      } catch (e) {
-        const jsonMatch = text.match(/[\[\{].*[\]\}]/s);
-        if (jsonMatch) {
-          try { parsed = JSON.parse(jsonMatch[0]); } catch(e2) { parsed = {}; }
-        } else {
-          parsed = {};
-        }
-      }
-      res.json(parsed);
-    } catch (error: any) {
-      console.error(error);
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // API Route: Copilot (Refines existing JSON via Chat)
-  app.post("/api/copilot", async (req, res) => {
-    try {
-      const { resumeData, userCommand } = req.body;
-
-      if (!resumeData || !userCommand) {
-        return res.status(400).json({ error: "Missing resumeData or userCommand" });
-      }
-
-      const prompt = `Act as an expert ATS Resume Writer. You are responding to a refinement command from a user regarding their resume.
-      
-Current JSON Resume Data:
-${JSON.stringify(resumeData, null, 2)}
-
-User Request: "${userCommand}"
-
-Apply the requested changes to the resume data. Return ONLY the fully updated structured resume JSON object.
-Ensure you strictly follow the resume schema.
-CRITICAL MANDATE: You must NEVER drop structural objects, companies, or work experiences from the array unless explicitly told to remove a specific one. If the user asks to "make it shorter", you must compress the wording of individual bullet points using concise action verbs rather than omitting entire history blocks.
-IF THE USER PROVIDES NEW JOB EXPERIENCES OR ROLES, YOU MUST APPEND THEM TO THE EXISTING workExperience ARRAY. DO NOT REPLACE, OVERWRITE, OR DELETE ANY EXISTING ENTRIES. You are generating the structural data state. The UI rendering pipeline will naturally flow to Page 2 or 3. DO NOT artificially restrict the length of the JSON array.
-PAGE BREAK COMMANDS: If the user explicitly asks to "move this job to the next page" or "start this on a new page", you must find the target company in the workExperience array and set its pageBreakBefore property to true. Do not alter any other fields.
-TRUTH & INTEGRITY: You are strictly forbidden from fabricating, inventing, or hallucinating any biographical, historical, or professional facts (e.g., fictional companies, fabricated metrics, random dates, tools, or degrees) that were not present in the original uploaded resume or explicitly typed by the user in the interview chat phase.
-MULTI-PAGE & ANTI-TRUNCATION: You are strictly forbidden from optimizing or truncating the output text payload layout to artificially fit on a single page canvas. Assume the workspace document has an infinite vertical scroll budget. If there are 4 distinct companies within the state array, you must explicitly output all 4 companies with their full descriptive metrics. It is fully acceptable and intended for the final resume document to cleanly overflow and spill over onto Page 2, Page 3, or more depending on historical content density. The application rendering pipeline must NEVER clip, slice, or drop entire historical data records to preserve single page parameters.
-
-Ensure you return a JSON object that matches the structure of the input JSON Resume Data exactly.`;
-
-      const response = await groq.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-      
-      const text = response.choices[0]?.message?.content || "{}";
-            let parsed;
-      try {
-        parsed = JSON.parse(text);
-      } catch (e) {
-        const jsonMatch = text.match(/[\[\{].*[\]\}]/s);
-        if (jsonMatch) {
-          try { parsed = JSON.parse(jsonMatch[0]); } catch(e2) { parsed = {}; }
-        } else {
-          parsed = {};
-        }
-      }
-      res.json(parsed);
-    } catch (error: any) {
-      console.error(error);
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // API Route: Generate Metrics Cheat Sheet
-  app.post("/api/metrics", async (req, res) => {
-    try {
-      const { targetRole } = req.body;
-      if (!targetRole) return res.status(400).json({ error: "Missing targetRole" });
-
-      const prompt = `You are an expert resume writer. Generate 5 highly realistic, pre-quantified metric templates customized exactly to the job title: "${targetRole}". 
-These should be bullet points following the Google X-Y-Z formula (Accomplished [X], as measured by [Y], by doing [Z]).
-Return a JSON object with a single key "metrics" which is an array of 5 strings.`;
-
-      const response = await groq.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-      let parsed;
-      try {
-        parsed = JSON.parse(response.choices[0]?.message?.content || "{}");
-      } catch (e) {
-        const text = response.choices[0]?.message?.content || "{}";
-        const jsonMatch = text.match(/[\[\{].*[\]\}]/s);
-        if (jsonMatch) {
-          try { parsed = JSON.parse(jsonMatch[0]); } catch(e2) { parsed = {}; }
-        } else {
-          parsed = {};
-        }
-      }
-      res.json(parsed.metrics || []);
-    } catch (error: any) {
-      console.error(error);
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // API Route: Outreach Generator
-  app.post("/api/generate-outreach", async (req, res) => {
-    try {
-      const { resumeData, targetJobDescription, outreachType } = req.body;
-      if (!resumeData || !targetJobDescription) return res.status(400).json({ error: "Missing required fields" });
-
-      let prompt = '';
-      if (outreachType === 'linkedin') {
-        prompt = `You are an expert tech recruiter and networking strategist. Write a highly optimized Cold LinkedIn DM based on this user's resume data matching the provided Target Job Description.
-CRITICAL CONSTRAINTS:
-1. MAX BUDGET: 600 characters total. It must be extremely punchy.
-2. Skip formal greeting blocks. Do NOT use "Dear [Name]" or "Hi [Name],". Start immediately.
-3. Lead with a punchy 1-sentence hook connecting the user's background to the company's product space.
-4. Highlight EXACTLY 1 standout percentage metric from the user's top achievements. Do not flood with stats.
-5. End with a very brief, low-friction call-to-action to connect or chat.
-
-User Name: ${resumeData.name}
-Target Role: ${resumeData.targetTitle}
-Top Metrics: ${JSON.stringify(resumeData.topMetrics)}
-Core Expertise: ${JSON.stringify(resumeData.coreExpertise)}
-Technical Tools: ${JSON.stringify(resumeData.technicalTools)}
-
-Target Job Description:
-${targetJobDescription}`;
-      } else {
-        prompt = `You are an expert executive sales representative and tech recruiter. Write a highly optimized Cold Email Pitch based on this user's resume data matching the provided Target Job Description.
-CRITICAL CONSTRAINTS:
-1. Optimized for a 150-word scannable framework.
-2. Must generate an attention-grabbing subject line in this format format: "[Core Value Prop] / [Skill] Strategy — ${resumeData.name}" (e.g., "P2P Process Optimization / Systems Automation Strategy — ${resumeData.name}"). Put the subject line as the very first line starting with "Subject: ".
-3. Include a personalized greeting (e.g. "Hi team," or "Hi [Hiring Manager],").
-4. Formulate a high-impact 3-bullet matrix of achievements derived from the user's top metrics. Do not use more than 3 bullets.
-5. Provide a direct call-to-action requesting a brief sync.
-6. Make it crisp, executive, and highly readable.
-
-User Name: ${resumeData.name}
-Target Role: ${resumeData.targetTitle}
-Top Metrics: ${JSON.stringify(resumeData.topMetrics)}
-Core Expertise: ${JSON.stringify(resumeData.coreExpertise)}
-Technical Tools: ${JSON.stringify(resumeData.technicalTools)}
-
-Target Job Description:
-${targetJobDescription}`;
-      }
-
-      const response = await groq.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: prompt }],
-      });
-      res.json({ pitch: response.choices[0]?.message?.content || "" });
-    } catch (error: any) {
-      console.error(error);
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // API Route: LinkedIn Sync
-  app.post("/api/linkedin", async (req, res) => {
-    try {
-      const { summary, title } = req.body;
-      if (!summary) return res.status(400).json({ error: "Missing summary" });
-
-      const prompt = `Transform the following resume summary into a high-impact, hook-driven LinkedIn Profile "About/Bio Section" (limit to 2 paragraphs) and an attention-grabbing 220-character "Professional Headline".
-Target Title: ${title || 'Professional'}
-Summary: ${summary}
-Return a JSON object with 'headline' and 'about' properties.`;
-
-      const response = await groq.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: prompt }],
-        response_format: { type: "json_object" },
-      });
-      let parsed;
-      try {
-        parsed = JSON.parse(response.choices[0]?.message?.content || "{}");
-      } catch (e) {
-        const text = response.choices[0]?.message?.content || "{}";
-        const jsonMatch = text.match(/[\[\{].*[\]\}]/s);
-        if (jsonMatch) {
-          try { parsed = JSON.parse(jsonMatch[0]); } catch(e2) { parsed = {}; }
-        } else {
-          parsed = {};
-        }
-      }
-      res.json(parsed);
-    } catch (error: any) {
-      console.error(error);
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-
-
-  app.post("/api/rephrase-bullet", async (req, res) => {
-    try {
-      const { bullet, roleTitle, company, targetRole } = req.body;
-      if (!bullet || !roleTitle || !company || !targetRole) {
-        return res.status(400).json({ error: "Missing required fields" });
-      }
-
-      const prompt = `
-You are an expert executive resume writer. Your task is to polish the following raw bullet point provided by a user.
-Currently, it describes a duty or achievement for the role of "${roleTitle}" at "${company}". The user is targeting a "${targetRole}" role.
-
-RAW BULLET:
-"${bullet}"
-
-OBJECTIVE:
-1. Translate this messy or raw input into a single high-impact, quantified sentence.
-2. Strictly follow the executive Google X-Y-Z formula ("Accomplished [X], as measured by [Y], by doing [Z]").
-3. Use active, high-impact leadership verbs (e.g., Spearheaded, Engineered, Optimized, Architected) without being repetitive.
-4. Output ONLY the polished string payload. Do not include quotes, prefixes, bullet points, or any extra text.
-`;
-
-      const response = await groq.chat.completions.create({
-        model: "llama-3.3-70b-versatile",
-        messages: [{ role: "user", content: prompt }],
-      });
-
-      // The returned string might include quotes or markdown depending on model output.
-      let polishedBullet = (response.choices[0]?.message?.content || "").trim();
-      polishedBullet = polishedBullet.replace(/^"|"$/g, '').replace(/^[\*\-\s]+/, '');
-
-      res.json({ polishedBullet });
-
-    } catch (error: any) {
-      console.error("Rephrase Bullet Error:", error);
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Vite middleware for development
-  async function startViteServer() {
-    if (process.env.NODE_ENV !== "production") {
-      const vite = await createViteServer({
-        server: { middlewareMode: true },
-        appType: "spa",
-      });
-      app.use(vite.middlewares);
-    } else {
-      const distPath = path.join(process.cwd(), "dist");
-      app.use(express.static(distPath));
-      app.get("*", (req, res) => {
-        res.sendFile(path.join(distPath, "index.html"));
-      });
-    }
-
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(`Server running on http://localhost:${PORT}`);
-    });
+  if (error instanceof AiError) {
+    const status =
+      error.code === "AI_RATE_LIMITED" ? 429 : error.code === "AI_TIMEOUT" ? 504 : 502;
+    console.error(
+      `[api] ${req.method} ${req.path} requestId=${requestId} ai_error=${error.code}: ${error.message}`
+    );
+    if (!res.headersSent) sendError(res, status, error.code, error.message);
+    return;
   }
-  startViteServer();
 
+  console.error(`[api] ${req.method} ${req.path} requestId=${requestId} failed:`, error);
+  if (!res.headersSent) {
+    sendError(
+      res,
+      500,
+      "INTERNAL_ERROR",
+      "Something went wrong while processing your request. Please try again."
+    );
+  }
+};
 
+/**
+ * Merge a model-produced patch onto a base document, then enforce invariants
+ * that stop the model from silently dropping history. Thrown errors become
+ * repair hints.
+ */
+const mergeWithInvariants = (base: ResumeData, raw: unknown): ResumeData => {
+  const merged = ResumeDataSchema.parse(deepMergeResume(base, raw));
+  const issues = resumeInvariantIssues(base, merged);
+  if (issues.length > 0) throw new Error(issues.join("\n"));
+  return merged;
+};
+
+// API Route: Analyze (Generates missing metrics/follow-up questions)
+app.post("/api/analyze", async (req, res) => {
+  const parsed = AnalyzeRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    // Stage 1: extract facts. Stage 2: questions grounded in those facts.
+    const extracted = await extractResume(parsed.data.resumeText, res.locals.requestId);
+
+    if (extracted.companies.length === 0) {
+      return sendError(
+        res,
+        422,
+        "NO_WORK_EXPERIENCE",
+        "We couldn't find any work experience in that document. Add or fix your work history and try again."
+      );
+    }
+
+    const data = await generateJson({
+      task: "analyze",
+      ...buildAnalyzePrompt({
+        companies: extracted.companies,
+        targetRole: parsed.data.targetRole,
+      }),
+      schema: AnalyzeResponseSchema,
+      requestId: res.locals.requestId,
+    });
+
+    const results = Array.isArray(data) ? data : data.results;
+    res.json(results.filter((company) => company.questions.length > 0));
+  } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+// API Route: Generate (Compiles final JSON)
+app.post("/api/generate", async (req, res) => {
+  const parsed = GenerateRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    const extracted = await extractResume(parsed.data.resumeText, res.locals.requestId);
+
+    // Everything the user actually supplied - the model may not invent numbers.
+    const groundingText = [
+      parsed.data.resumeText,
+      parsed.data.interviewAnswers,
+      extracted.companies.flatMap((company) => company.achievements).join("\n"),
+    ].join("\n");
+
+    const base = emptyResume();
+    const data = await generateJson({
+      task: "generate",
+      ...buildGeneratePrompt({ ...parsed.data, extracted }),
+      schema: ResumeDataSchema,
+      prepare: (raw) => {
+        const merged = mergeWithInvariants(base, raw);
+
+        const issues = groundingIssues(merged, {
+          text: groundingText,
+          companies: extracted.companies.map((company) => company.companyName),
+        });
+        if (issues.length > 0) throw new Error(issues.join("\n"));
+
+        // Deterministic cleanup: sort, dedupe, diversify verbs.
+        return normalizeResume(merged);
+      },
+      requestId: res.locals.requestId,
+    });
+
+    res.json(data);
+  } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+const REMOVAL_INTENT = /\b(remove|delete|drop|cut|eliminate|discard|get rid of)\b/i;
+
+/**
+ * Destructive operations are only allowed when the user explicitly asked to
+ * remove something. Violations become repair hints for the model.
+ */
+const assertDestructiveOperationsAllowed = (
+  operations: ResumeOperation[],
+  userCommand: string
+) => {
+  if (REMOVAL_INTENT.test(userCommand)) return;
+
+  const destructive = operations.filter(isDestructiveOperation);
+  if (destructive.length > 0) {
+    throw new Error(
+      `Operations ${destructive.map((op) => op.op).join(", ")} delete content, but the user ` +
+        "did not ask to remove anything. Rewrite the text instead of deleting entries."
+    );
+  }
+};
+
+// API Route: Copilot (returns typed edit operations, not a whole document)
+app.post("/api/copilot", async (req, res) => {
+  const parsed = CopilotRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    const base = parsed.data.resumeData;
+    const proposal = await generateJson({
+      task: "copilot",
+      ...buildCopilotPrompt({
+        resumeData: base,
+        userCommand: parsed.data.userCommand,
+        conversationHistory: parsed.data.conversationHistory,
+        selection: parsed.data.selection,
+      }),
+      schema: CopilotResponseSchema,
+      prepare: (raw) => {
+        const result = CopilotResponseSchema.parse(raw);
+        assertDestructiveOperationsAllowed(result.operations, parsed.data.userCommand);
+        // Simulate the sequence so infeasible indices get repaired, not shipped.
+        applyResumeOperations(base, result.operations);
+        return result;
+      },
+      requestId: res.locals.requestId,
+    });
+
+    res.json(proposal);
+  } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+/** Section regeneration may only touch the requested section. */
+const assertSectionScoped = (
+  operations: ResumeOperation[],
+  section: { type: "summary" } | { type: "skills" } | { type: "work"; workIndex: number }
+) => {
+  const isInSection = (operation: ResumeOperation) => {
+    if (section.type === "summary") return operation.op === "rewrite_summary";
+    if (section.type === "skills") return operation.op === "set_skills";
+    return "workIndex" in operation && operation.workIndex === section.workIndex;
+  };
+
+  const outside = operations.filter((operation) => !isInSection(operation));
+  if (outside.length > 0) {
+    throw new Error(
+      `Operations ${outside.map((operation) => operation.op).join(", ")} are outside the requested section. ` +
+        "Return only operations for the section being regenerated."
+    );
+  }
+};
+
+// API Route: Regenerate one section (summary, skills, or a single company)
+app.post("/api/regenerate-section", async (req, res) => {
+  const parsed = RegenerateSectionRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    const base = parsed.data.resumeData;
+    const proposal = await generateJson({
+      task: "copilot",
+      ...buildRegenerateSectionPrompt({
+        resumeData: base,
+        section: parsed.data.section,
+        targetRole: parsed.data.targetRole,
+        instruction: parsed.data.instruction,
+      }),
+      schema: CopilotResponseSchema,
+      prepare: (raw) => {
+        const result = CopilotResponseSchema.parse(raw);
+        assertSectionScoped(result.operations, parsed.data.section);
+        applyResumeOperations(base, result.operations);
+        return result;
+      },
+      requestId: res.locals.requestId,
+    });
+
+    res.json(proposal);
+  } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+// API Route: Generate Metrics Cheat Sheet
+app.post("/api/metrics", async (req, res) => {
+  const parsed = MetricsRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    const data = await generateJson({
+      task: "metrics",
+      ...buildMetricsPrompt(parsed.data),
+      schema: MetricsResponseSchema,
+      requestId: res.locals.requestId,
+    });
+
+    res.json(data.metrics.slice(0, 5));
+  } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+// API Route: Outreach Generator
+app.post("/api/generate-outreach", async (req, res) => {
+  const parsed = OutreachRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    const pitch = await generateText({
+      task: "outreach",
+      ...buildOutreachPrompt(parsed.data),
+      maxTokens: 700,
+      requestId: res.locals.requestId,
+    });
+
+    res.json({ pitch });
+  } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+// API Route: LinkedIn Sync
+app.post("/api/linkedin", async (req, res) => {
+  const parsed = LinkedinRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    const data = await generateJson({
+      task: "linkedin",
+      ...buildLinkedinPrompt(parsed.data),
+      schema: LinkedinResponseSchema,
+      requestId: res.locals.requestId,
+    });
+
+    res.json(data);
+  } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+// API Route: Rephrase a single bullet
+app.post("/api/rephrase-bullet", async (req, res) => {
+  const parsed = RephraseRequestSchema.safeParse(req.body);
+  if (!parsed.success) return sendValidationError(res, parsed.error);
+
+  try {
+    const polished = await generateText({
+      task: "rephrase",
+      ...buildRephrasePrompt(parsed.data),
+      requestId: res.locals.requestId,
+    });
+
+    const polishedBullet = polished.replace(/^"|"$/g, "").replace(/^[*\-\s]+/, "");
+    res.json({ polishedBullet });
+  } catch (error) {
+    handleApiError(req, res, error);
+  }
+});
+
+// Central error handler: malformed JSON, oversized payloads, unexpected throws.
+app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) return next(err);
+
+  if (err?.type === "entity.parse.failed") {
+    return sendError(res, 400, "INVALID_JSON", "Request body is not valid JSON.");
+  }
+  if (err?.type === "entity.too.large") {
+    return sendError(res, 413, "PAYLOAD_TOO_LARGE", "Request body is too large.");
+  }
+
+  console.error("[api] Unhandled error:", err);
+  sendError(res, 500, "INTERNAL_ERROR", "Something went wrong.");
+});
+
+// Unknown API routes must return JSON, not the SPA HTML.
+app.use("/api", (req, res) => {
+  sendError(res, 404, "NOT_FOUND", `No API route for ${req.method} ${req.path}.`);
+});
+
+// Liveness probe for the platform (Render health checks).
+app.get("/healthz", (_req, res) => {
+  res.json({ status: "ok", uptime: Math.round(process.uptime()) });
+});
+
+// Vite middleware for development
+async function startViteServer() {
+  if (process.env.NODE_ENV !== "production") {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    // Split deployment (Vercel frontend + Render API): there may be no built
+    // SPA here, so only serve it when it actually exists.
+    const distPath = path.join(process.cwd(), "dist");
+    const indexHtml = path.join(distPath, "index.html");
+
+    if (existsSync(indexHtml)) {
+      app.use(express.static(distPath));
+      app.get("*", (_req, res) => {
+        res.sendFile(indexHtml);
+      });
+    }
+  }
+
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+
+  // Finish in-flight requests before exiting, with a hard cap.
+  const shutdown = (signal: string) => {
+    console.log(`[server] ${signal} received; shutting down`);
+    server.close(() => {
+      console.log("[server] closed");
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+}
+startViteServer();

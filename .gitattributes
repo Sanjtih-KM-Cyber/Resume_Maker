@@ -1,0 +1,6 @@
+# Normalize line endings across Windows/Linux contributors and CI.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary

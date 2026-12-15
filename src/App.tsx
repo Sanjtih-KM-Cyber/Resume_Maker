@@ -3,50 +3,35 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Step1_Upload } from './components/Step1_Upload';
 import { Step2_Interview } from './components/Step2_Interview';
 import { Step3_Workspace } from './components/Step3_Workspace';
 import { AppStep, ResumeData, InterviewCompany } from './types';
+import { analyzeResume, generateResume } from './api/resume';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Sun, Moon } from 'lucide-react';
+import { useToast } from './components/ToastProvider';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { clearWorkspace, loadWorkspace, type PersistedWorkspace } from './state/persistence';
+import { useTheme } from './hooks/useTheme';
 
 export default function App() {
   const [step, setStep] = useState<AppStep>('upload');
   const [extractedData, setExtractedData] = useState<{ resumeText: string; targetRole: string; pictureBase64?: string } | null>(null);
   const [interviewQuestions, setInterviewQuestions] = useState<InterviewCompany[]>([]);
   const [finalResumeData, setFinalResumeData] = useState<ResumeData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  
-  // Theme state
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
-
-  useEffect(() => {
-    const root = window.document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme(theme === 'light' ? 'dark' : 'light');
-  };
+  const [savedSession, setSavedSession] = useState<PersistedWorkspace | null>(() => loadWorkspace());
+  const [initialTemplate, setInitialTemplate] = useState<string | undefined>(undefined);
+  const toast = useToast();
+  const { theme, toggle: toggleTheme } = useTheme();
 
   // Step 1 -> 2: Send data to API to get questions
   const handleUploadComplete = async (resumeText: string, targetRole: string, pictureBase64?: string) => {
     try {
       setExtractedData({ resumeText, targetRole, pictureBase64 });
-      
-      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/analyze`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ resumeText, targetRole })
-      });
-      
-      if (!res.ok) throw new Error('Failed to analyze resume');
-      const questions = await res.json();
+
+      const questions = await analyzeResume({ resumeText, targetRole });
       
       if (!questions || questions.length === 0) {
         // Skip interview if no questions generated
@@ -57,7 +42,7 @@ export default function App() {
         setStep('interview');
       }
     } catch (err: any) {
-      setError(err.message || 'An error occurred during analysis');
+      toast(err.message || 'An error occurred during analysis', 'error');
     }
   };
 
@@ -68,18 +53,11 @@ export default function App() {
 
       const currentData = overrideData || extractedData;
 
-      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          resumeText: currentData?.resumeText,
-          targetRole: currentData?.targetRole,
-          interviewAnswers: answers
-        })
+      const data = await generateResume({
+        resumeText: currentData?.resumeText ?? '',
+        targetRole: currentData?.targetRole,
+        interviewAnswers: answers,
       });
-
-      if (!res.ok) throw new Error('Failed to generate resume');
-      const data = await res.json();
       
       // Inject picture if user attached one
       if (currentData?.pictureBase64) {
@@ -87,10 +65,26 @@ export default function App() {
       }
       
       setFinalResumeData(data as ResumeData);
+      // The workspace autosaves from here on; drop the old snapshot eagerly.
+      clearWorkspace();
+      setSavedSession(null);
+      setInitialTemplate(undefined);
     } catch (err: any) {
-      setError(err.message || 'An error occurred during generation');
+      toast(err.message || 'An error occurred during generation', 'error');
       setStep('upload'); // Revert to upload if initial generation fails
     }
+  };
+
+  const resumeSavedSession = () => {
+    if (!savedSession) return;
+    setInitialTemplate(savedSession.template);
+    setFinalResumeData(savedSession.data);
+    setStep('workspace');
+  };
+
+  const discardSavedSession = () => {
+    clearWorkspace();
+    setSavedSession(null);
   };
 
   return (
@@ -126,16 +120,30 @@ export default function App() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 md:px-8 py-8 h-[calc(100vh-73px)]">
-        {error && (
-          <div className="bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 p-4 rounded-lg mb-8 border border-red-200 dark:border-red-800 font-medium flex justify-between items-center">
-            <span>Error: {error}</span>
-            <button onClick={() => setError(null)} className="underline hover:text-red-800 dark:hover:text-red-200 focus:outline-none">Dismiss</button>
-          </div>
-        )}
-
         <AnimatePresence mode="wait">
           {step === 'upload' && (
             <motion.div key="upload" exit={{ opacity: 0, y: -20 }}>
+              {savedSession && (
+                <div className="max-w-2xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50 dark:bg-indigo-900/20 px-4 py-3 text-sm">
+                  <span className="text-indigo-800 dark:text-indigo-300">
+                    You have a saved workspace{savedSession.updatedAt ? ` from ${new Date(savedSession.updatedAt).toLocaleString()}` : ''}.
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={resumeSavedSession}
+                      className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
+                    >
+                      Resume
+                    </button>
+                    <button
+                      onClick={discardSavedSession}
+                      className="rounded-lg border border-indigo-300 dark:border-indigo-800 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 transition-colors"
+                    >
+                      Discard
+                    </button>
+                  </div>
+                </div>
+              )}
               <Step1_Upload onComplete={handleUploadComplete} />
             </motion.div>
           )}
@@ -157,7 +165,9 @@ export default function App() {
                   </p>
                 </div>
               ) : (
-                <Step3_Workspace initialData={finalResumeData} />
+                <ErrorBoundary variant="panel">
+                  <Step3_Workspace initialData={finalResumeData} initialTemplate={initialTemplate} />
+                </ErrorBoundary>
               )}
             </motion.div>
           )}

@@ -1,19 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-// @ts-ignore
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
 interface PdfLivePreviewProps {
   blob: Blob | null;
+  /** Called with the measured page count every time a new document is rendered. */
+  onPageCount?: (count: number) => void;
 }
 
-export const PdfLivePreview: React.FC<PdfLivePreviewProps> = ({ blob }) => {
+export const PdfLivePreview: React.FC<PdfLivePreviewProps> = ({ blob, onPageCount }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [numPages, setNumPages] = useState(0);
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
+
+  // Keep the latest callback without re-running the load effect.
+  const onPageCountRef = useRef(onPageCount);
+  useEffect(() => {
+    onPageCountRef.current = onPageCount;
+  }, [onPageCount]);
 
   useEffect(() => {
     let isMounted = true;
@@ -27,20 +34,25 @@ export const PdfLivePreview: React.FC<PdfLivePreviewProps> = ({ blob }) => {
         if (!isMounted) return;
         setPdfDoc(pdf);
         setNumPages(pdf.numPages);
+        // Report even when the count is unchanged: the caller needs to know
+        // that a fresh measurement of the new document is available.
+        onPageCountRef.current?.(pdf.numPages);
       } catch (err) {
-        console.error("Error loading PDF:", err);
+        console.error('Error loading PDF:', err);
       } finally {
         if (isMounted) setLoading(false);
       }
     };
     loadPdf();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [blob]);
 
   return (
-    <div 
-      ref={containerRef} 
-      className="w-full h-full flex flex-col items-center p-8 bg-slate-200 dark:bg-slate-900" 
+    <div
+      ref={containerRef}
+      className="w-full h-full flex flex-col items-center p-8 bg-slate-200 dark:bg-slate-900"
       style={{ height: '100%', overflowY: 'auto' }}
     >
       {loading && blob && (
@@ -61,11 +73,39 @@ export const PdfLivePreview: React.FC<PdfLivePreviewProps> = ({ blob }) => {
   );
 };
 
-const PdfPage: React.FC<{ pageNumber: number, pdfDoc: pdfjsLib.PDFDocumentProxy | null, containerRef: React.RefObject<HTMLDivElement> }> = ({ pageNumber, pdfDoc, containerRef }) => {
+interface PdfPageProps {
+  pageNumber: number;
+  pdfDoc: pdfjsLib.PDFDocumentProxy | null;
+  containerRef: React.RefObject<HTMLDivElement>;
+}
+
+/**
+ * Renders one page. The canvas is only created once the page scrolls near the
+ * viewport, so long documents don't rasterize everything up front.
+ */
+const PdfPage: React.FC<PdfPageProps> = ({ pageNumber, pdfDoc, containerRef }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!pdfDoc || !canvasRef.current || !containerRef.current) return;
+    if (visible) return;
+    const node = wrapperRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setVisible(true);
+      },
+      { root: containerRef.current, rootMargin: '600px 0px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible, containerRef]);
+
+  useEffect(() => {
+    if (!visible || !pdfDoc || !canvasRef.current || !containerRef.current) return;
+
     let renderTask: pdfjsLib.RenderTask | null = null;
     let isMounted = true;
 
@@ -77,7 +117,7 @@ const PdfPage: React.FC<{ pageNumber: number, pdfDoc: pdfjsLib.PDFDocumentProxy 
         const containerWidth = containerRef.current!.clientWidth;
         const viewportUnscaled = page.getViewport({ scale: 1 });
         const scale = (containerWidth - 60) / viewportUnscaled.width;
-        
+
         const viewport = page.getViewport({ scale: scale > 0 ? scale : 1 });
 
         const canvas = canvasRef.current!;
@@ -87,35 +127,45 @@ const PdfPage: React.FC<{ pageNumber: number, pdfDoc: pdfjsLib.PDFDocumentProxy 
         const outputScale = window.devicePixelRatio || 1;
         canvas.width = Math.floor(viewport.width * outputScale);
         canvas.height = Math.floor(viewport.height * outputScale);
-        canvas.style.width = Math.floor(viewport.width) + "px";
-        canvas.style.height =  Math.floor(viewport.height) + "px";
+        canvas.style.width = Math.floor(viewport.width) + 'px';
+        canvas.style.height = Math.floor(viewport.height) + 'px';
 
-        const transform = outputScale !== 1
-          ? [outputScale, 0, 0, outputScale, 0, 0]
-          : undefined;
+        const transform =
+          outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
 
-        const renderContext = {
+        const renderContext: Parameters<typeof page.render>[0] = {
+          canvas,
           canvasContext: context,
-          transform: transform as any,
-          viewport: viewport,
-        } as any;
+          viewport,
+          ...(transform ? { transform } : {}),
+        };
 
         renderTask = page.render(renderContext);
         await renderTask.promise;
       } catch (err) {
         if ((err as Error).name !== 'RenderingCancelledException') {
-          console.error("Error rendering PDF page:", err);
+          console.error('Error rendering PDF page:', err);
         }
       }
     };
+
     renderPage();
     return () => {
       isMounted = false;
       if (renderTask) renderTask.cancel();
     };
-  }, [pdfDoc, pageNumber, containerRef]);
+  }, [visible, pdfDoc, pageNumber, containerRef]);
 
   return (
-    <canvas ref={canvasRef} className="shadow-2xl bg-white" />
+    <div ref={wrapperRef} className="w-full flex justify-center">
+      {visible ? (
+        <canvas ref={canvasRef} className="shadow-2xl bg-white max-w-full" />
+      ) : (
+        <div
+          className="w-full max-w-[816px] aspect-[210/297] bg-white shadow-2xl"
+          aria-hidden="true"
+        />
+      )}
+    </div>
   );
 };

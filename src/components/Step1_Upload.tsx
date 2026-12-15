@@ -1,30 +1,46 @@
 import React, { useRef, useState } from 'react';
-import { Upload, Image as ImageIcon, Briefcase, FileText, FileUp, File as FileIcon } from 'lucide-react';
+import { Upload, Image as ImageIcon, Briefcase, FileText, FileUp } from 'lucide-react';
 import { motion } from 'motion/react';
 import * as pdfjsLib from 'pdfjs-dist';
+import { useToast } from './ToastProvider';
 
 // Set up pdf.js worker using Vite's ?url to fetch it directly from node_modules
-// @ts-ignore
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
 interface Step1Props {
-  onComplete: (resumeText: string, targetRole: string, pictureBase64?: string) => void;
+  onComplete: (resumeText: string, targetRole: string, pictureBase64?: string) => void | Promise<void>;
 }
 
 export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
+  const toast = useToast();
   const [resumeText, setResumeText] = useState('');
   const [targetRole, setTargetRole] = useState('');
   const [pictureBase64, setPictureBase64] = useState<string | undefined>();
   const [isLoading, setIsLoading] = useState(false);
   const [isExtracting, setIsExtracting] = useState(false);
+  const [extractionProgress, setExtractionProgress] = useState<{ current: number; total: number } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resumeUploadRef = useRef<HTMLInputElement>(null);
 
+  const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+  const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast('Please choose an image file (JPG or PNG).', 'error');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast('That image is larger than 2 MB. Please pick a smaller one.', 'error');
+      e.target.value = '';
+      return;
+    }
 
     const reader = new FileReader();
     reader.onloadend = () => {
@@ -34,52 +50,76 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
   };
 
   const extractTextFromPDF = async (buffer: ArrayBuffer) => {
-    try {
-      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
-      let text = '';
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        const strings = content.items.map((item: any) => item.str);
-        text += strings.join(' ') + '\n\n';
-      }
-      return text;
-    } catch (err) {
-      console.error("PDF Extraction error:", err);
-      return '';
+    // Throws on failure: the caller surfaces the error instead of continuing
+    // with an empty resume.
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    let text = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      setExtractionProgress({ current: i, total: pdf.numPages });
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += content.items.map((item: any) => item.str).join(' ') + '\n\n';
     }
+    return text;
   };
 
   const handleResumeFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    const isText = file.type.startsWith('text/') || /\.(txt|md)$/i.test(file.name);
+
+    if (!isPdf && !isText) {
+      toast('Unsupported file. Upload a PDF, TXT or MD file.', 'error');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_RESUME_BYTES) {
+      toast('That file is larger than 5 MB.', 'error');
+      e.target.value = '';
+      return;
+    }
+
     setIsExtracting(true);
+    setExtractionProgress(null);
     try {
-      if (file.type === 'application/pdf') {
-        const arrayBuffer = await file.arrayBuffer();
-        const text = await extractTextFromPDF(arrayBuffer);
-        setResumeText(text);
-      } else {
-        const text = await file.text();
-        setResumeText(text);
+      const text = isPdf
+        ? await extractTextFromPDF(await file.arrayBuffer())
+        : await file.text();
+
+      if (!text.trim()) {
+        toast('No text found in that file. Scanned PDFs need to be pasted as text.', 'error');
+        return;
       }
+      setResumeText(text);
     } catch (error) {
       console.error('Error reading resume file:', error);
-      alert('Failed to read the file. Please Try pasting the text manually.');
+      toast(
+        error instanceof Error
+          ? error.message
+          : 'Failed to read the file. Please try pasting the text manually.',
+        'error'
+      );
     } finally {
       setIsExtracting(false);
+      setExtractionProgress(null);
       if (resumeUploadRef.current) {
         resumeUploadRef.current.value = '';
       }
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resumeText.trim() || !targetRole.trim()) return;
     setIsLoading(true);
-    onComplete(resumeText, targetRole, pictureBase64);
+    try {
+      await onComplete(resumeText, targetRole, pictureBase64);
+    } finally {
+      // On success this component unmounts; on failure it must be usable again.
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -136,7 +176,9 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
                 {isExtracting ? (
                   <>
                     <div className="w-3 h-3 border-2 border-indigo-600 dark:border-indigo-400 border-t-transparent rounded-full animate-spin" />
-                    Extracting...
+                    {extractionProgress
+                      ? `Extracting ${extractionProgress.current}/${extractionProgress.total}...`
+                      : 'Extracting...'}
                   </>
                 ) : (
                   <>

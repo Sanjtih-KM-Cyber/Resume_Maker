@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Linkedin, Loader2, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { ResumeData } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
+import { syncLinkedIn } from '../api/resume';
 
 interface LinkedInSyncProps {
   data: ResumeData;
@@ -17,18 +18,11 @@ export const LinkedInSync: React.FC<LinkedInSyncProps> = ({ data }) => {
   const handleSync = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/linkedin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          summary: data.professionalSummary, 
-          title: data.contactInfo.targetTitle 
-        })
+      const json = await syncLinkedIn({
+        summary: data.professionalSummary,
+        title: data.contactInfo.targetTitle,
       });
-      if (res.ok) {
-        const json = await res.json();
-        setResults(json);
-      }
+      setResults(json);
     } catch (e) {
       console.error(e);
     } finally {

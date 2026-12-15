@@ -1,60 +1,16 @@
-export interface WorkExperience {
-  company: string;
-  roleTitle: string;
-  dates: string;
-  location: string;
-  bullets: string[];
-  pageBreakBefore?: boolean;
-}
+// The document model lives in `shared/` so the client and server agree on it.
+export type {
+  ContactInfo,
+  Education,
+  InterviewCompany,
+  Project,
+  ResumeData,
+  ResumePreferences,
+  SkillCategories,
+  WorkExperience,
+} from '../shared/resume';
 
-export interface Education {
-  institution: string;
-  degree: string;
-  graduationYear: string;
-}
-
-export interface Project {
-  title: string;
-  description: string;
-}
-
-export interface SkillCategories {
-  coreExpertise: string[];
-  technicalTools: string[];
-  methodologies: string[];
-}
-
-export interface ResumeData {
-  contactInfo: {
-    fullName: string;
-    email: string;
-    phone: string;
-    location: string;
-    targetTitle: string;
-  };
-  professionalSummary: string;
-  skills: SkillCategories;
-  workExperience: WorkExperience[];
-  education: Education[];
-
-  // Optional Fields
-  profileImageBase64?: string;
-  linkedinUrl?: string;
-  portfolioUrl?: string;
-  certifications?: string[];
-  projects?: Project[];
-  languages?: string[];
-
-  // UI Preferences for Toggles
-  preferences?: {
-    showPhoto: boolean;
-    showCertifications: boolean;
-    showProjects: boolean;
-    showLanguages: boolean;
-  };
-}
-
-export type TemplateId = 
+export type TemplateId =
   | 'reverse-chronological'
   | 'minimalist'
   | 'executive'
@@ -107,13 +63,15 @@ export type TemplateId =
   | 'matrix_functional'
   | 'systems_architect'
   | 'algorithmic_clean'
-  | 'devops_scale';
-
-export interface InterviewCompany {
-  companyName: string;
-  roleTitle: string;
-  tenureYears: number;
-  questions: string[];
-}
+  | 'devops_scale'
+  // 2026 collection
+  | 'signal-2026'
+  | 'mono-grid-2026'
+  | 'editorial-serif-2026'
+  | 'quiet-luxury-2026'
+  | 'kinetic-sidebar-2026'
+  | 'terminal-2026'
+  | 'aurora-split-2026'
+  | 'ledger-2026';
 
 export type AppStep = 'upload' | 'interview' | 'workspace';

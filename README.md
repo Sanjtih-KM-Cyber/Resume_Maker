@@ -1,176 +1,138 @@
+# ResumeAI
 
+An ATS-focused resume builder. Upload your current resume, answer a few targeted questions, and get a structured, tailored resume with a live PDF preview, a diff-reviewed AI copilot, and 60+ templates.
 
-# 🚀 ResumeAI
-
-### *The Hyper-Focused ATS Optimization Engine powered by Groq 3.1 Flash-Lite, Express, and React 19.*
-
-[![React 19](https://img.shields.io/badge/React-19.0.1-blue?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
-[![Tailwind CSS v4](https://img.shields.io/badge/TailwindCSS-v4.1.14-06B6D4?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![Framer Motion](https://img.shields.io/badge/Framer_Motion-12.23-FF4081?style=for-the-badge&logo=framer&logoColor=white)](https://motion.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8.2-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-<br />
-[![Express API](https://img.shields.io/badge/Express_Server-4.21.2-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
-[![Groq 3.1](https://img.shields.io/badge/Groq_3.1--Flash--Lite-GenAI_2.4-F4B400?style=for-the-badge&logo=google-gemini&logoColor=white)](https://ai.google.dev/)
-[![Bundler](https://img.shields.io/badge/Esbuild-0.25.0-FFCF00?style=for-the-badge&logo=esbuild&logoColor=black)](https://esbuild.github.io/)
-[![License](https://img.shields.io/badge/License-Apache_2.0-D22128?style=for-the-badge)](LICENSE)
-
-<p align="center">
-  <a href="#-key-features">Key Features</a> •
-  <a href="#%EF%B8%A3-system-architecture">Pipeline Architecture</a> •
-  <a href="#%EF%B8%A3-api-endpoints">Backend Endpoints</a> •
-  <a href="#-ui-component-breakdown">Frontend Map</a> •
-  <a href="#-getting-started">Getting Started</a>
-</p>
-
-</div>
+The AI never silently rewrites your document: generated content is schema-validated, grounded against the facts you supplied, and repaired (not truncated) when it fails. Copilot edits are returned as typed operations that you review before applying.
 
 ---
 
-## ✨ Key Features
+## Features
 
-ResumeAI breaks away from traditional static template fillers. It implements an interactive, multi-stage conversational engine designed to systematically find job history gaps, extract business metrics, and generate bulletproof application profiles.
+- **Three-step flow**: upload -> AI interview -> workspace.
+- **Grounded generation**: facts are extracted first; companies and metric numbers that aren't in your source material are rejected and repaired.
+- **AI interview**: metric-driven follow-up questions per company (including the >4-year tenure / promotion question).
+- **Resume Copilot**: typed edit operations (`replace_bullet`, `add_company`, `set_page_break`, ...) with a before/after diff, per-change acceptance, and destructive-change confirmation.
+- **Scoped commands**: target one bullet and the copilot edits just that bullet.
+- **Section regeneration**: regenerate the summary, skills, or a single company without touching the rest.
+- **61 built-in templates** across 6 layout families, plus a **Template Studio** to design/import/export your own (JSON).
+- **Live PDF preview** with measured page counts and a "fit to N pages" budget.
+- **Autosave** to localStorage, undo/redo, dark mode.
+- **Outreach tools**: cold LinkedIn DM / email pitch, LinkedIn headline and About section.
 
-### 🔍 1. Contextual Missing-Metrics Interview
-* **Automated Gap-Analysis:** Parses historical work experiences and checks your bullet items against the strict performance criteria of your targeted role.
-* **Upward Mobility Tracking:** If an employment duration at any single company exceeds 4 years, the engine automatically triggers an explicit conversational prompt to capture sub-promotions, scope expansions, and structural advancements.
+## Tech stack
 
-### 📈 2. Strict Google X-Y-Z Formatting
-* Transforms raw text into executive action bullets following the formula: **"Accomplished [X], as measured by [Y], by doing [Z]"**.
-* **Dynamic Vocabulary Matrix:** Restricts repetitive action verb usages. Consecutive bullet lines are blocked from using identical vocabulary, forcing highly engaging phrases (*Spearheaded, Engineered, Optimized, Architected, Catalyzed*).
+React 19 · TypeScript · Vite 6 · Tailwind CSS 4 · motion · Express 4 · Groq SDK · `@react-pdf/renderer` · pdf.js · zod
 
-### 💬 3. CoPilot Live Workspace Chat
-* Fine-tune specific elements of your structural resume in real-time using a direct natural language chat window.
-* **Payload Anti-Truncation Protection:** Structural history nodes, company details, or background matrices are never dropped or clipped for page space constraints during text refinement loops.
+## Project structure
 
-### 🧲 4. Growth & Outreach Pipeline Suite
-* **LinkedIn Sync:** Instantly creates a hook-driven, 2-paragraph Bio section alongside a maximum-scannable 220-character professional Headline.
-* **Cold Outreach Engine:** Crafts ultra-punchy cold LinkedIn DMs (capped under 600 characters) or highly converting B2B Cold Email sales frames matching specific job descriptions.
+```
+server.ts                 Express entry (API, optional SPA serving, health check)
+server/
+  ai/                     schemas, Groq wrapper, merge, grounding, extraction
+  prompts/                one file per AI task
+  config.ts               models and AI limits
+  middleware/             rate limiting
+shared/
+  resume.ts               document model shared by client and server
+  resumeOps.ts            typed edit operations + atomic apply engine
+  resumeUtils.ts         deterministic helpers (sorting, dedupe, trimming)
+src/
+  api/                    typed API client
+  components/             UI (workspace/, TemplateStudio, ...)
+  hooks/                  editor, copilot, outreach, page budget, theme
+  state/                  editor reducer + persistence
+  utils/templates/        template engine (themes, layouts, catalog)
+tests/                    Vitest unit tests
+e2e/                      Playwright end-to-end test
+eval/                     prompt/template eval harness + fixtures
+public/                   static assets
+```
 
-
-
-## 🗺️ System Architecture
-
-The workflow seamlessly moves data between client-side rendering engines and server-side model processing nodes:
-
-graph TD
-    A[Step 1: Upload Mesh Text / PDF] -->|POST /api/analyze| B(AI Model Analysis)
-    B -->|Generates Contextual Questions| C[Step 2: Interactive Metric Extraction Chat]
-    C -->|POST /api/generate| D(Structural JSON Pipeline Builder)
-    D -->|Injects Base64 Visual Assets| E[Step 3: Canvas Workspace View]
-    E -->|User Edits: POST /api/copilot| F(Live CoPilot Realtime Refinement)
-    E -->|Export Tooling| G[PDF Previews & Engine Outreaches]
-
-
-## ⚙️ App Configurations & Type Definitions
-
-The platform leverages a single, shared structural contract (`ResumeData`) ensuring absolute data sync across all backend calls and frontend transformations:
-
-export interface ResumeData {
-  contactInfo: {
-    fullName: string;
-    email: string;
-    phone: string;
-    location: string; // MM/YYYY Format Enforced
-    targetTitle: string;
-  };
-  professionalSummary: string;
-  skills: {
-    coreExpertise: string[];
-    technicalTools: string[];
-    methodologies: string[];
-  };
-  workExperience: WorkExperience[];
-  education: Education[];
-  profileImageBase64?: string;
-  linkedinUrl?: string;
-  portfolioUrl?: string;
-  certifications?: string[];
-  projects?: Project[];
-  languages?: string[];
-}
-
-
-## 🪟 API Endpoints
-
-### `POST /api/analyze`
-
-Inspects raw document payloads against the desired destination role title to build precise, metrics-driven diagnostic queries.
-
-* **Input Payload:** `{ resumeText: string, targetRole: string }`
-* **Output Payload:** `InterviewCompany[]`
-
-### `POST /api/generate`
-
-Compiles interview responses and original historical details into a heavily polished, ATS-optimized JSON layout.
-
-### `POST /api/copilot`
-
-Monitors conversational tweaks to scale, prune, re-write, or condense resume entries without losing primary historical indices.
-
-### `POST /api/generate-outreach`
-
-Builds networking resources optimized across separate delivery platforms:
-
-* `outreachType: 'linkedin'` → 600-character, greeting-free, high-impact direct message.
-* `outreachType: 'email'` → 150-word sales framework featuring a scannable 3-bullet matrix.
-
----
-
-## 🗂️ UI Component Breakdown
-
-* **`Step1_Upload.tsx`** → Context initiator. Handles baseline document reading, target title ingestion, and profile image file loading.
-* **`Step2_Interview.tsx`** → Renders targeted contextual interview workflows generated for each job experience node.
-* **`Step3_Workspace.tsx`** → The control center. Splits views between data adjustment panels, layout configurations, and live document canvas preview panels.
-* **`PdfLivePreview.tsx`** → Leverages `@react-pdf/renderer` to build real-time visual previews of 30+ custom template variants.
-* **`LinkedInSync.tsx` & `MetricsSheet.tsx**` → Accessory dashboards to process quick LinkedIn enhancements and load pre-quantified Google metrics spreadsheets.
-
----
-
-## 🚀 Getting Started
+## Getting started
 
 ### Prerequisites
 
-Ensure you have **Node.js** running on your local development machine.
+- Node.js 20+ (see `.nvmrc`)
+- A Groq API key: https://console.groq.com
 
-### 1. Project Installation
-
-Clone down your source files and install the required modules:
+### Install and run
 
 ```bash
-git clone [https://github.com/your-username/resume-maker.git](https://github.com/your-username/resume-maker.git)
-cd resume-maker
 npm install
-
-```
-
-### 2. Environment Setup
-
-Configure your API credentials by setting up your local configuration keys:
-
-```env
-GROQ_API_KEY=your_groq_api_key_here
-
-```
-
-### 3. Launch Development Server
-
-Boot up the dual Vite development environment alongside the local backend routes:
-
-```bash
+cp .env.example .env   # then set GROQ_API_KEY
 npm run dev
-
 ```
 
-Your service will begin hosting instantly at `http://localhost:3000`.
+The app runs at http://localhost:3000 (Vite is embedded in the Express server during development).
 
-### 4. Build for Production
+### Environment variables
 
-To bundle client modules and cross-compile your Node.js runtime code using esbuild:
+| Variable | Where | Purpose |
+|---|---|---|
+| `GROQ_API_KEY` | backend | **Required.** Groq API key. |
+| `CORS_ORIGINS` | backend | Comma-separated allowed frontend origins. Required when the frontend is on another domain. |
+| `VITE_API_URL` | frontend | API origin. Empty in local dev, the Render URL on Vercel. |
+| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS` | backend | Per-IP limits on `/api/*` (default 30 / 60s). |
+| `GROQ_MODEL_GENERATION` / `GROQ_MODEL_REASONING` / `GROQ_MODEL_FAST` | backend | Model per task. |
+| `GROQ_TIMEOUT_MS` / `GROQ_MAX_RETRIES` / `AI_MAX_REPAIR_ATTEMPTS` | backend | AI resilience knobs. |
+| `CSP_CONNECT_SRC` | backend | Extra origins for the CSP when this server serves the HTML. |
 
-```bash
-npm run build
-npm start
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Express + Vite dev server |
+| `npm run build` | Builds the frontend and the server bundle |
+| `npm run build:server` | Server bundle only (used by Render) |
+| `npm start` | Runs the built server |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm run format` | Prettier |
+| `npm test` | Vitest unit tests |
+| `npm run e2e` | Playwright end-to-end test (API mocked, no key needed) |
+| `npm run eval` | Deterministic prompt/template eval; live mode with `EVAL_API_URL` |
+
+## Testing and quality
+
+- **Vitest** covers the editor reducer, resume utilities, the operation engine, merge/invariants, grounding, and template catalog integrity.
+- **Playwright** walks the full journey (upload -> interview -> workspace -> Copilot edit -> PDF download) with the API mocked, so it runs without a key.
+- **Eval harness** renders every template to a real PDF and checks catalog uniqueness; with `EVAL_API_URL` it also runs 10 resume fixtures through the live generation pipeline.
+- **CI** (`.github/workflows/ci.yml`) runs typecheck, lint, tests, eval and build, then Playwright.
+
+## Deployment
+
+The app is deployed split: **frontend on Vercel**, **backend on Render**.
+
+### Backend (Render)
+
+- Build command: `npm ci && npm run build:server`
+- Start command: `npm start`
+- Health check: `/healthz`
+- Environment: `GROQ_API_KEY`, and `CORS_ORIGINS` set to your Vercel origin.
+
+### Frontend (Vercel)
+
+- Framework preset: Vite
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment: `VITE_API_URL` = your Render service URL (e.g. `https://resumai-backend.onrender.com`).
+
+### CORS checklist
+
+`CORS_ORIGINS` must contain the **exact** origin of the frontend (scheme + host, no trailing slash), for example:
 
 ```
+CORS_ORIGINS=https://resume-maker.vercel.app
+```
 
----
+Vercel preview deployments use different URLs. Either add them too (comma-separated) or test against the stable production domain. If this is not set, the browser will block every API call.
+
+## Architecture notes
+
+- **Generation pipeline**: extract facts -> interview questions -> grounded generation -> deterministic post-processing (sort, dedupe, verb diversification). Grounding failures are fed back to the model for repair before anything reaches the UI.
+- **Copilot**: the model returns operations, not a document. The server validates them against the document and simulates the sequence; the client shows a diff and applies only what you accept.
+- **Templates**: a template is a layout + a theme. `TemplateId -> { layout, theme }` is a `Record`, so every id is covered exactly once and no two templates share the same combination.
+
+## License
+
+Source files carry `SPDX-License-Identifier: Apache-2.0`. A `LICENSE` file has not been added to the repository yet.

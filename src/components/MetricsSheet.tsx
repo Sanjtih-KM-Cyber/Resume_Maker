@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Lightbulb, Copy, Loader2, RefreshCw } from 'lucide-react';
+import { generateMetrics } from '../api/resume';
 
 interface MetricsSheetProps {
   targetRole: string;
@@ -17,15 +18,8 @@ export const MetricsSheet: React.FC<MetricsSheetProps> = ({ targetRole, onInject
     setIsLoading(true);
     setIsOpen(true);
     try {
-      const res = await fetch(`${import.meta.env.VITE_API_URL || ''}/api/metrics`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetRole })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setMetrics(data);
-      }
+      const data = await generateMetrics(targetRole);
+      setMetrics(data);
     } catch (e) {
       console.error(e);
     } finally {

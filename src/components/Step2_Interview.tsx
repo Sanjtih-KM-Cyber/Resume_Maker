@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowRight, Bot, Building2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, SkipForward } from 'lucide-react';
 import { InterviewCompany } from '../types';
 
 interface Step2Props {
@@ -10,80 +10,76 @@ interface Step2Props {
 
 export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete }) => {
   const [currentStep, setCurrentStep] = useState(0);
+  // Answers per company index; the current step is derived, never synced in an effect.
   const [answersMap, setAnswersMap] = useState<Record<number, string[]>>({});
-  const [currentCompanyAnswers, setCurrentCompanyAnswers] = useState<string[]>([]);
 
-  // Initialize the answers array when step changes
-  React.useEffect(() => {
-    if (questions && questions.length > 0 && currentStep < questions.length) {
-      // If we already have answers saved for this step, load them. Otherwise, initialize empty strings based on question count.
-      setCurrentCompanyAnswers(answersMap[currentStep] || Array(questions[currentStep].questions.length).fill(''));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep, questions]);
+  const currentCompany = questions?.[currentStep];
+  const currentAnswers =
+    answersMap[currentStep] ??
+    (currentCompany ? Array(currentCompany.questions.length).fill('') : []);
 
   const handleAnswerChange = (index: number, text: string) => {
-    const newAnswers = [...currentCompanyAnswers];
-    newAnswers[index] = text;
-    setCurrentCompanyAnswers(newAnswers);
+    setAnswersMap((prev) => {
+      const answers = [...(prev[currentStep] ?? currentAnswers)];
+      answers[index] = text;
+      return { ...prev, [currentStep]: answers };
+    });
   };
 
-  const handleNext = () => {
-    if (!questions || questions.length === 0) return;
-    
-    // Require all answers to be filled
-    if (currentCompanyAnswers.some(a => !a.trim())) return;
+  const compile = (map: Record<number, string[]>) => {
+    let compiledString = '';
+    questions.forEach((company, stepIdx) => {
+      const answers = map[stepIdx] || [];
+      compiledString += `=== Company: ${company.companyName} | Role: ${company.roleTitle} ===\n`;
+      company.questions.forEach((q, idx) => {
+        compiledString += `Q: ${q}\nA: ${answers[idx] || 'N/A'}\n\n`;
+      });
+    });
+    onComplete(compiledString);
+  };
 
-    const updatedMap = {
-      ...answersMap,
-      [currentStep]: currentCompanyAnswers
-    };
-    
-    setAnswersMap(updatedMap);
+  const goNext = (skip = false) => {
+    if (!questions || questions.length === 0) return;
+    // Require answers unless the user explicitly skips.
+    if (!skip && currentAnswers.some((answer) => !answer.trim())) return;
 
     if (currentStep < questions.length - 1) {
-      // Clear current answers so they don't leak into the next step
-      setCurrentCompanyAnswers([]);
       setCurrentStep(currentStep + 1);
     } else {
-      // Completed all questions, compile string
-      let compiledString = '';
-      questions.forEach((comp, stepIdx) => {
-        const answers = updatedMap[stepIdx] || [];
-        compiledString += `=== Company: ${comp.companyName} | Role: ${comp.roleTitle} ===\n`;
-        comp.questions.forEach((q, idx) => {
-          compiledString += `Q: ${q}\nA: ${answers[idx] || 'N/A'}\n\n`;
-        });
-      });
-      onComplete(compiledString);
+      compile(answersMap);
     }
+  };
+
+  const goBack = () => {
+    if (currentStep > 0) setCurrentStep(currentStep - 1);
   };
 
   if (!questions || questions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center h-[50vh]">
         <div className="w-8 h-8 border-4 border-indigo-600 dark:border-indigo-400 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-slate-600 dark:text-slate-300 font-medium">Generating intelligent follow-up questions for your work experiences...</p>
+        <p className="text-slate-600 dark:text-slate-300 font-medium">
+          Generating intelligent follow-up questions for your work experiences...
+        </p>
       </div>
     );
   }
 
-  const currentCompany = questions[currentStep];
-  const progress = ((currentStep) / questions.length) * 100;
-
-  // Let's require all questions to be answered for the current company
-  const isValid = currentCompanyAnswers.length === currentCompany.questions.length && currentCompanyAnswers.every(a => a.trim().length > 0);
+  const progress = ((currentStep + 1) / questions.length) * 100;
+  const isValid =
+    currentAnswers.length === currentCompany.questions.length &&
+    currentAnswers.every((answer) => answer.trim().length > 0);
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       className="max-w-3xl mx-auto mt-4"
     >
       <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col min-h-[500px]">
-        {/* Progress Bar */}
+        {/* Progress bar */}
         <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800">
-          <motion.div 
+          <motion.div
             className="h-full bg-indigo-600 dark:bg-indigo-500"
             initial={{ width: 0 }}
             animate={{ width: `${progress}%` }}
@@ -100,13 +96,16 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
               <h2 className="text-xl font-bold text-slate-800 dark:text-white">
                 Step {currentStep + 1} of {questions.length}: Optimizing your time at {currentCompany.companyName}
               </h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">Role: {currentCompany.roleTitle} {currentCompany.tenureYears ? `• Tenure: ${currentCompany.tenureYears} yrs` : ''}</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">
+                Role: {currentCompany.roleTitle}
+                {currentCompany.tenureYears ? ` • Tenure: ${currentCompany.tenureYears} yrs` : ''}
+              </p>
             </div>
           </div>
 
-          <div className="space-y-8 flex-1 overflow-y-auto pr-2 custom-scrollbar-hide">
+          <div className="space-y-8 flex-1 overflow-y-auto pr-2">
             <AnimatePresence mode="wait">
-              <motion.div 
+              <motion.div
                 key={currentStep}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -114,18 +113,19 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
                 transition={{ duration: 0.3 }}
                 className="space-y-6"
               >
-                {currentCompany.questions.map((q, idx) => (
+                {currentCompany.questions.map((question, idx) => (
                   <div key={idx} className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-xl border border-slate-200/60 dark:border-slate-700/50 shadow-sm relative">
                     <div className="absolute -top-3 left-4 bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-widest shadow-sm">
                       Question {idx + 1}
                     </div>
                     <p className="text-[15px] text-slate-800 dark:text-slate-200 font-medium leading-relaxed mt-2 mb-4">
-                      {q}
+                      {question}
                     </p>
                     <textarea
-                      value={currentCompanyAnswers[idx] || ''}
+                      value={currentAnswers[idx] || ''}
                       onChange={(e) => handleAnswerChange(idx, e.target.value)}
                       placeholder="Type your answer here..."
+                      aria-label={`Answer to question ${idx + 1}`}
                       className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 focus:border-transparent outline-none transition-all h-28 resize-none shadow-sm text-sm"
                     />
                   </div>
@@ -133,12 +133,30 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
               </motion.div>
             </AnimatePresence>
           </div>
-          
-          <div className="pt-6 mt-4 border-t border-slate-100 dark:border-slate-800">
+
+          <div className="pt-6 mt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-3">
             <button
+              type="button"
+              onClick={goBack}
+              disabled={currentStep === 0}
+              className="sm:w-auto px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold transition-all hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <ArrowLeft className="w-5 h-5" />
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={() => goNext(true)}
+              className="sm:w-auto px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold transition-all hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-2"
+            >
+              <SkipForward className="w-4 h-4" />
+              Skip
+            </button>
+            <button
+              type="button"
+              onClick={() => goNext(false)}
               disabled={!isValid && currentCompany.questions.length > 0}
-              onClick={handleNext}
-              className="w-full bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold py-4 rounded-xl transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
+              className="flex-1 bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
             >
               {currentStep === questions.length - 1 ? 'Compile Optimized Resume' : 'Next Company'}
               <ArrowRight className="w-5 h-5" />
