@@ -23,6 +23,7 @@ export default function App() {
   const [finalResumeData, setFinalResumeData] = useState<ResumeData | null>(null);
   const [savedSession, setSavedSession] = useState<PersistedWorkspace | null>(() => loadWorkspace());
   const [initialTemplate, setInitialTemplate] = useState<string | undefined>(undefined);
+  const [initialFontFamily, setInitialFontFamily] = useState<string | undefined>(undefined);
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('details');
 
   const toast = useToast();
@@ -102,6 +103,7 @@ export default function App() {
       setSavedSession(null);
       // Freshers start on an education-forward template.
       setInitialTemplate(extractedData.experienceLevel === 'fresher' ? 'entry-level' : undefined);
+      setInitialFontFamily(undefined);
     } catch (err: any) {
       toast(err.message || 'An error occurred during generation', 'error');
       setStep('upload'); // Revert to upload if initial generation fails
@@ -111,6 +113,7 @@ export default function App() {
   const resumeSavedSession = () => {
     if (!savedSession) return;
     setInitialTemplate(savedSession.template);
+    setInitialFontFamily(savedSession.fontFamily);
     setFinalResumeData(savedSession.data);
     setWorkspaceTab('details');
     setStep('workspace');
@@ -234,6 +237,7 @@ export default function App() {
                   <Step3_Workspace
                     initialData={finalResumeData}
                     initialTemplate={initialTemplate}
+                    initialFontFamily={initialFontFamily}
                     activeTab={workspaceTab}
                     onTabChange={setWorkspaceTab}
                   />

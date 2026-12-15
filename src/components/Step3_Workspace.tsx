@@ -19,6 +19,7 @@ import { SectionRegenerateButton } from './workspace/SectionRegenerateButton';
 import { ToggleSwitch } from './workspace/ToggleSwitch';
 import { AtsScoreCard } from './workspace/AtsScoreCard';
 import { rephraseBullet } from '../api/resume';
+import { FONT_OPTIONS, registerPdfFont } from '../utils/pdfFonts';
 import { motion } from 'motion/react';
 import { Redo2, Undo2 } from 'lucide-react';
 
@@ -33,6 +34,7 @@ const PdfDownloadButton = lazy(() =>
 interface Step3Props {
   initialData: ResumeData;
   initialTemplate?: string;
+  initialFontFamily?: string;
   /** Controlled from the app shell (sidebar / bottom nav). */
   activeTab?: WorkspaceTab;
   onTabChange?: (tab: WorkspaceTab) => void;
@@ -51,6 +53,7 @@ const STRIP_TABS = ['details', 'templates', 'copilot'] as const;
 export const Step3_Workspace: React.FC<Step3Props> = ({
   initialData,
   initialTemplate,
+  initialFontFamily,
   activeTab: controlledTab,
   onTabChange,
 }) => {
@@ -68,6 +71,8 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
   const data = editor.data;
 
   const [template, setTemplate] = useState<string>(initialTemplate ?? 'reverse-chronological');
+  const [fontFamily, setFontFamily] = useState(initialFontFamily ?? '');
+  const [fontVersion, setFontVersion] = useState(0);
   const [internalTab, setInternalTab] = useState<WorkspaceTab>('details');
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = (tab: WorkspaceTab) => {
@@ -85,14 +90,27 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
   // The PDF only re-renders once typing settles.
   const previewData = useDebouncedValue(data, 400);
 
+  // Register the chosen body font once; bump the version when it is ready so
+  // the preview rebuilds with the real font instead of the fallback.
+  useEffect(() => {
+    if (!fontFamily) return;
+    let cancelled = false;
+    registerPdfFont(fontFamily).then((ok) => {
+      if (ok && !cancelled) setFontVersion((version) => version + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fontFamily]);
+
   // Autosave: 500ms debounce, plus a flush on unmount.
-  const latestWorkspace = useRef({ data, template });
+  const latestWorkspace = useRef({ data, template, fontFamily });
 
   useEffect(() => {
-    latestWorkspace.current = { data, template };
+    latestWorkspace.current = { data, template, fontFamily };
     const id = setTimeout(() => saveWorkspace(latestWorkspace.current), 500);
     return () => clearTimeout(id);
-  }, [data, template]);
+  }, [data, template, fontFamily]);
 
   useEffect(() => () => { saveWorkspace(latestWorkspace.current); }, []);
 
@@ -179,7 +197,27 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
 
         <div className="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col">
           {activeTab === 'templates' ? (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+              <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <label htmlFor="body-font" className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                  Body font
+                </label>
+                <select
+                  id="body-font"
+                  value={fontFamily}
+                  onChange={(event) => setFontFamily(event.target.value)}
+                  className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="">Template default</option>
+                  {FONT_OPTIONS.map((font) => (
+                    <option key={font.id} value={font.family}>{font.label}</option>
+                  ))}
+                </select>
+                <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                  Changes the body text of the PDF. Headings keep the template's style.
+                </p>
+              </div>
+
               <TemplatePicker selected={template} onSelect={setTemplate} />
             </motion.div>
           ) : activeTab === 'outreach' ? (
@@ -346,6 +384,8 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
               <PdfDownloadButton
                 data={data}
                 templateId={template}
+                fontFamily={fontFamily || undefined}
+                fontVersion={fontVersion}
                 fileName={`${data.contactInfo.fullName?.replace(/ /g, '_') || 'Resume'}_Resume.pdf`}
               />
             </Suspense>
@@ -357,7 +397,7 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
       <div className="w-full lg:w-1/2 bg-slate-100/60 dark:bg-black/20 relative h-[60vh] lg:h-auto border-t lg:border-t-0 border-slate-300 dark:border-slate-800 overflow-hidden">
         <ErrorBoundary variant="panel">
           <Suspense fallback={<div className="h-full w-full flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">Loading document engine…</div>}>
-            <PdfPreviewPanel data={previewData} templateId={template} onPageCount={handlePageCount} />
+            <PdfPreviewPanel data={previewData} templateId={template} fontFamily={fontFamily || undefined} fontVersion={fontVersion} onPageCount={handlePageCount} />
           </Suspense>
         </ErrorBoundary>
 

@@ -162,6 +162,9 @@ async function callGroq(options: CallGroqOptions): Promise<string> {
           model,
           messages: options.messages as ChatMessageParam[],
           temperature: options.temperature ?? 0.3,
+          // Reasoning models spend completion tokens before writing anything.
+          // Low effort leaves room for the actual JSON.
+          ...(model.includes('gpt-oss') ? { reasoning_effort: 'low' as const } : {}),
           ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
           ...(options.json ? { response_format: { type: 'json_object' as const } } : {}),
         },
@@ -245,6 +248,12 @@ export async function generateJson<T>(options: GenerateJsonOptions<T>): Promise<
   ];
   const maxRepairs = options.maxRepairAttempts ?? config.ai.maxRepairAttempts;
 
+  const parseAndValidate = (raw: string): T => {
+    const parsed = extractJson(raw);
+    const prepared = options.prepare ? options.prepare(parsed) : parsed;
+    return options.schema.parse(prepared);
+  };
+
   for (let attempt = 0; attempt <= maxRepairs; attempt++) {
     const raw = await callGroq({
       task: options.task,
@@ -256,9 +265,7 @@ export async function generateJson<T>(options: GenerateJsonOptions<T>): Promise<
     });
 
     try {
-      const parsed = extractJson(raw);
-      const prepared = options.prepare ? options.prepare(parsed) : parsed;
-      return options.schema.parse(prepared);
+      return parseAndValidate(raw);
     } catch (error) {
       const issues = describeValidationError(error);
       log({
@@ -282,10 +289,34 @@ export async function generateJson<T>(options: GenerateJsonOptions<T>): Promise<
     }
   }
 
-  throw new AiError(
-    'AI_INVALID_OUTPUT',
-    'The AI returned an unusable response. Please try again.'
-  );
+  // Last resort: some models return an empty body in strict JSON mode.
+  // Ask once in plain text mode and extract the JSON ourselves.
+  const fallbackRaw = await callGroq({
+    task: options.task,
+    messages: [
+      ...messages,
+      { role: 'user', content: 'Return ONLY the JSON object, with no commentary.' },
+    ],
+    json: false,
+    requestId: options.requestId,
+    temperature: 0,
+    maxTokens: options.maxTokens,
+  });
+
+  try {
+    return parseAndValidate(fallbackRaw);
+  } catch (error) {
+    log({
+      event: 'ai_repair_failed',
+      requestId: options.requestId,
+      task: options.task,
+      issues: describeValidationError(error),
+    });
+    throw new AiError(
+      'AI_INVALID_OUTPUT',
+      'The AI returned an unusable response. Please try again.'
+    );
+  }
 }
 
 /** Plain-text generation (no JSON contract). */

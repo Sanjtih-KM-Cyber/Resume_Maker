@@ -193,6 +193,12 @@ Last updated: 2026-12-15
 - PDF preview no longer flashes on re-render: pages are keyed off the rendered document (not the transient null blob from `BlobProvider`), and the canvas size is only reassigned when it actually changes.
 - Verified: typecheck, lint, build.
 
+### 2026-12-15 (session 20)
+- **Copilot empty-JSON failures:** gpt-oss now runs with `reasoning_effort: 'low'` (reasoning tokens were eating the whole completion budget), and after the repair attempts `generateJson` makes one plain-text fallback call and extracts the JSON itself.
+- **Lag / freezing:** `BlobProvider` / `PDFDownloadLink` were receiving a brand-new document element on every re-render, so the PDF was rebuilt constantly. The document is now memoized on `[data, templateId, fontFamily]`.
+- **Fonts:** 12 body fonts (Inter, Lato, Open Sans, Source Sans 3, IBM Plex Sans, Montserrat, Nunito, Roboto Slab, Merriweather, Playfair Display, Lora, IBM Plex Mono) registered from @fontsource WOFF files on jsDelivr, with a picker in the Templates tab and a safe fallback to built-in PDF fonts when unavailable. Persisted with the workspace.
+- **Verified:** rendering a real PDF in Node with the Inter WOFF works; typecheck, lint, 59 tests and build pass.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown

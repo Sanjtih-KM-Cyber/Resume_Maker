@@ -11,6 +11,8 @@ export interface PersistedWorkspace {
   data: ResumeData;
   /** Built-in TemplateId or a `custom:<uuid>` id. */
   template: string;
+  /** Optional body-font override for the PDF. */
+  fontFamily?: string;
   updatedAt: number;
 }
 
@@ -33,6 +35,7 @@ export function loadWorkspace(): PersistedWorkspace | null {
     return {
       data: data as ResumeData,
       template: typeof parsed.template === 'string' ? parsed.template : 'reverse-chronological',
+      fontFamily: typeof parsed.fontFamily === 'string' ? parsed.fontFamily : undefined,
       updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
     };
   } catch {
