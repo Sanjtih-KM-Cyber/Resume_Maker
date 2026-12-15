@@ -233,7 +233,7 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
                 type="button"
                 onClick={() => resumeUploadRef.current?.click()}
                 disabled={isExtracting}
-                className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800 rounded-md hover:bg-indigo-100 dark:hover:bg-indigo-900 transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-200 bg-indigo-50 dark:bg-indigo-500/20 border border-indigo-200 dark:border-indigo-400/60 rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-500/30 transition-colors disabled:opacity-50"
               >
                 {isExtracting ? (
                   <>

@@ -241,7 +241,8 @@ app.post("/api/analyze", async (req, res) => {
         experienceLevel,
       }),
       schema: AnalyzeResponseSchema,
-      maxTokens: 1200,
+      // gpt-oss spends tokens on reasoning before the JSON, so leave headroom.
+      maxTokens: 2500,
       requestId: res.locals.requestId,
     });
 
@@ -279,7 +280,7 @@ app.post("/api/generate", async (req, res) => {
         targetJobDescription: parsed.data.targetJobDescription,
       }),
       schema: ResumeDataSchema,
-      maxTokens: 3200,
+      maxTokens: 4000,
       prepare: (raw) => {
         const merged = mergeWithInvariants(base, raw);
 

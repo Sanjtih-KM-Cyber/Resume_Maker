@@ -163,6 +163,15 @@ Last updated: 2026-12-15
 - **Also fixed:** the Copilot button was under the PDF loading overlay (z-index), which the e2e caught.
 - **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (59 tests in 8 files), `npm run build`, `npm run eval`, and `npm run e2e` all pass.
 
+### 2026-12-15 (session 16)
+- **UI follow-ups from feedback:**
+  - Removed the accent picker (`useAccent`, `theme/palette`); the palette is fixed to the original purple.
+  - Dark mode reworked: lower-chroma surfaces, Tailwind's deep `slate-800/900/950` unified onto the Material scale in dark mode, subtler tonal wash, softer glass.
+  - Restored the 1-2-3 stepper header for the build flow; the sidebar dashboard only appears once the workspace exists.
+  - Upload button contrast fixed (indigo is no longer remapped).
+- **Analyze truncation fix:** output cap raised (2500 analyze / 4000 generate), a rule to emit one question per entry when there are many, and `json_validate_failed` now maps to a clear "response was cut off" message.
+- **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (59), `npm run build`, `npm run e2e` all pass. Dark-mode aesthetics could not be screenshotted (hidden browser tab), but the tonal values are verified.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown

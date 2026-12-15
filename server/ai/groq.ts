@@ -98,6 +98,13 @@ const toAiError = (error: unknown): AiError => {
   if (isAbort(error)) {
     return new AiError('AI_TIMEOUT', 'The AI request timed out. Please try again.');
   }
+
+  // Groq reports truncated structured output as a 400 with this payload.
+  const message = error instanceof Error ? error.message : '';
+  if (/json_validate_failed|Failed to generate JSON|max completion tokens/i.test(message)) {
+    return new AiError('AI_INVALID_OUTPUT', 'The AI response was cut off. Please try again.');
+  }
+
   const status = statusOf(error);
   if (status === 413) {
     return new AiError(

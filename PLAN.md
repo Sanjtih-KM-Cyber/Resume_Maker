@@ -159,7 +159,7 @@ New product work requested after the rework. Same rules: each item is done only 
 
 ## F1 - Material You + Liquid Glass UI
 
-- [x] Dynamic color: seed color ("wallpaper") -> tonal palette, persisted (`src/theme/palette.ts`, `useAccent`).
+- [x] Dynamic color: originally a persisted seed picker; **removed on user request** - the palette is fixed to the app's original purple (CSS defaults in `index.css`).
 - [x] Tonal role system in CSS variables; Tailwind's slate/indigo scales re-mapped onto the roles so every component inherits the palette.
 - [x] Glass reserved for floating layers (top bar, popovers, Copilot, toasts, mobile nav); solid surfaces for content.
 - [x] App shell: persistent sidebar (full on `lg`, icon rail on `md`), top bar with context + personalization, mobile bottom navigation.

@@ -25,20 +25,20 @@
   --m3-light-outline: #777680;
   --m3-light-outline-variant: #c7c5d0;
 
-  /* Dark defaults. */
-  --m3-dark-primary: #7c82ff;
+  /* Dark defaults: low-chroma surfaces so the purple only shows as a tint. */
+  --m3-dark-primary: #8b8ffa;
   --m3-dark-on-primary: #ffffff;
-  --m3-dark-primary-container: #2e2a5e;
-  --m3-dark-on-primary-container: #e0e0ff;
-  --m3-dark-secondary-container: #33334d;
-  --m3-dark-surface: #121218;
-  --m3-dark-surface-container-low: #191920;
-  --m3-dark-surface-container: #1e1e26;
-  --m3-dark-surface-container-high: #282830;
-  --m3-dark-on-surface: #e5e1e9;
-  --m3-dark-on-surface-variant: #c8c5d0;
-  --m3-dark-outline: #92909a;
-  --m3-dark-outline-variant: #46464f;
+  --m3-dark-primary-container: #2b2a4a;
+  --m3-dark-on-primary-container: #e2e1ff;
+  --m3-dark-secondary-container: #26263a;
+  --m3-dark-surface: #0f1013;
+  --m3-dark-surface-container-low: #141519;
+  --m3-dark-surface-container: #191a1f;
+  --m3-dark-surface-container-high: #202127;
+  --m3-dark-on-surface: #e7e6ec;
+  --m3-dark-on-surface-variant: #b9b7c2;
+  --m3-dark-outline: #82808c;
+  --m3-dark-outline-variant: #3a3941;
 
   /* Active roles (light). */
   --m3-primary: var(--m3-light-primary);
@@ -70,22 +70,21 @@
   --m3-on-surface-variant: var(--m3-dark-on-surface-variant);
   --m3-outline: var(--m3-dark-outline);
   --m3-outline-variant: var(--m3-dark-outline-variant);
+
+  /* Dark mode only: bring the deep Tailwind surfaces onto the same tonal
+     scale, so cards, inputs and the sidebar stop looking like a different
+     (navy) design system next to the Material background. */
+  --color-slate-800: var(--m3-dark-surface-container-high);
+  --color-slate-900: var(--m3-dark-surface-container);
+  --color-slate-950: var(--m3-dark-surface);
 }
 
 /* Re-map Tailwind scales onto Material roles so every component inherits the
    dynamic palette without being rewritten. 800-950 stay untouched: they back
    dark buttons and dark surfaces where white text must remain readable. */
 :root {
-  --color-indigo-50: var(--m3-primary-container);
-  --color-indigo-100: var(--m3-primary-container);
-  --color-indigo-200: color-mix(in srgb, var(--m3-primary) 22%, var(--m3-primary-container));
-  --color-indigo-300: color-mix(in srgb, var(--m3-primary) 45%, var(--m3-primary-container));
-  --color-indigo-400: color-mix(in srgb, var(--m3-primary) 70%, var(--m3-primary-container));
-  --color-indigo-500: var(--m3-primary);
-  --color-indigo-600: var(--m3-primary);
-  --color-indigo-700: color-mix(in srgb, var(--m3-primary) 85%, #000000);
-  --color-indigo-800: var(--m3-on-primary-container);
-  --color-indigo-900: var(--m3-primary-container);
+  /* Indigo is intentionally NOT remapped: it is the app's original purple,
+     and Tailwind's scale already has correct contrast in both modes. */
 
   /* 200-400 are left untouched on purpose: they carry dark-mode text
      (`dark:text-slate-200`) and light borders, and remapping them made text
@@ -124,6 +123,13 @@
       radial-gradient(1100px 700px at 8% -10%, var(--m3-primary-container), transparent 60%),
       radial-gradient(900px 600px at 100% 0%, color-mix(in srgb, var(--m3-secondary-container) 80%, transparent), transparent 55%);
     background-attachment: fixed;
+  }
+
+  /* Keep the wash subtle in dark mode: it should tint, not colorize. */
+  .dark body {
+    background-image:
+      radial-gradient(1000px 650px at 6% -12%, color-mix(in srgb, var(--m3-primary-container) 55%, transparent), transparent 62%),
+      radial-gradient(800px 520px at 100% 0%, color-mix(in srgb, var(--m3-secondary-container) 45%, transparent), transparent 55%);
   }
 
   ::selection {

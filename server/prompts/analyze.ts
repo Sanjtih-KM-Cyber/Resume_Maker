@@ -68,6 +68,7 @@ OUTPUT CONTRACT: Return a single JSON object and nothing else:
 
 RULES:
 - One to two hyper-focused questions per entry.
+- If there are more than 5 entries, return exactly 1 question per entry to keep the response short.
 - Base questions on the achievements actually listed; do not invent projects that are not mentioned.
 - Never invent companies or entries that are not in the input.
 - tenureYears is 0 when dates are missing.`;
