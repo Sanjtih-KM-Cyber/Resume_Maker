@@ -137,7 +137,7 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 md:p-8 space-y-8">
+      <form onSubmit={handleSubmit} className="glass rounded-[2rem] p-6 md:p-8 space-y-8">
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-2">
             <Briefcase className="w-4 h-4" />
@@ -149,7 +149,7 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
             value={targetRole}
             onChange={(e) => setTargetRole(e.target.value)}
             placeholder="e.g. Senior Frontend Engineer"
-            className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 focus:border-transparent outline-none transition-all shadow-sm"
+            className="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 focus:border-transparent outline-none transition-all shadow-sm"
           />
         </div>
 
@@ -194,7 +194,7 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
             value={resumeText}
             onChange={(e) => setResumeText(e.target.value)}
             placeholder="Paste your textual resume data here, or use the button above to upload a PDF/TXT file."
-            className="w-full px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 focus:border-transparent outline-none transition-all h-64 resize-none shadow-sm font-mono text-sm"
+            className="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600 focus:border-transparent outline-none transition-all h-64 resize-none shadow-sm font-mono text-sm"
           />
         </div>
 
@@ -245,7 +245,7 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
         <button
           disabled={isLoading || !resumeText.trim() || !targetRole.trim()}
           type="submit"
-          className="w-full bg-slate-900 hover:bg-slate-800 text-white dark:bg-indigo-600 dark:hover:bg-indigo-500 font-semibold py-4 rounded-xl transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
+          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 rounded-full transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg m3-press"
         >
           {isLoading ? (
             <>

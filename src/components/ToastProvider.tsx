@@ -53,7 +53,7 @@ export const ToastProvider = ({ children }: { children: React.ReactNode }) => {
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-2 rounded-lg border ${STYLES[toast.kind]} bg-white dark:bg-slate-900 p-3 text-sm shadow-lg`}
+            className={`pointer-events-auto flex items-start gap-2 rounded-2xl border ${STYLES[toast.kind]} glass-strong p-3 text-sm`}
           >
             {ICONS[toast.kind]}
             <span className="flex-1 text-slate-700 dark:text-slate-200 break-words">{toast.message}</span>

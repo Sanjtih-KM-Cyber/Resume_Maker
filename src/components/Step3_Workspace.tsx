@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { ResumeData } from '../types';
+import type { ResumeData, WorkspaceTab } from '../types';
 import { useResumeEditor } from '../state/resumeEditor';
 import { saveWorkspace } from '../state/persistence';
 import { useResumeActions } from '../hooks/useResumeActions';
@@ -32,15 +32,23 @@ const PdfDownloadButton = lazy(() =>
 interface Step3Props {
   initialData: ResumeData;
   initialTemplate?: string;
+  /** Controlled from the app shell (sidebar / bottom nav). */
+  activeTab?: WorkspaceTab;
+  onTabChange?: (tab: WorkspaceTab) => void;
 }
 
-const TAB_LABELS: Record<'details' | 'templates' | 'outreach', string> = {
+const TAB_LABELS: Record<WorkspaceTab, string> = {
   details: 'Edit Content & Settings',
   templates: 'Change Template',
   outreach: 'Outreach Copilot',
 };
 
-export const Step3_Workspace: React.FC<Step3Props> = ({ initialData, initialTemplate }) => {
+export const Step3_Workspace: React.FC<Step3Props> = ({
+  initialData,
+  initialTemplate,
+  activeTab: controlledTab,
+  onTabChange,
+}) => {
   // Single source of truth: the editor reducer owns the document and history.
   const editor = useResumeEditor({
     ...initialData,
@@ -55,7 +63,12 @@ export const Step3_Workspace: React.FC<Step3Props> = ({ initialData, initialTemp
   const data = editor.data;
 
   const [template, setTemplate] = useState<string>(initialTemplate ?? 'reverse-chronological');
-  const [activeTab, setActiveTab] = useState<'details' | 'templates' | 'outreach'>('details');
+  const [internalTab, setInternalTab] = useState<WorkspaceTab>('details');
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = (tab: WorkspaceTab) => {
+    setInternalTab(tab);
+    onTabChange?.(tab);
+  };
   const [polishing, setPolishing] = useState<Record<string, boolean>>({});
   const toast = useToast();
 
@@ -105,11 +118,11 @@ export const Step3_Workspace: React.FC<Step3Props> = ({ initialData, initialTemp
   const regenerateDisabled = !!copilot.regenerating || !!copilot.proposal;
 
   return (
-    <div className="flex flex-col lg:flex-row h-full overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl">
+    <div className="flex flex-col lg:flex-row h-full overflow-hidden glass rounded-[2rem]">
       {/* LEFT: editing */}
-      <div className="w-full lg:w-1/2 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 relative h-[55vh] lg:h-auto">
-        <div className="flex border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 justify-between items-center">
-          <div className="flex flex-1" role="tablist" aria-label="Workspace sections">
+      <div className="w-full lg:w-1/2 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-transparent relative h-[55vh] lg:h-auto">
+        <div className="flex border-b border-slate-200 dark:border-slate-800 bg-transparent justify-between items-center">
+          <div className="flex flex-1 gap-1 p-2" role="tablist" aria-label="Workspace sections">
             {(['details', 'templates', 'outreach'] as const).map((tab) => (
               <button
                 key={tab}
@@ -117,10 +130,10 @@ export const Step3_Workspace: React.FC<Step3Props> = ({ initialData, initialTemp
                 role="tab"
                 aria-selected={activeTab === tab}
                 onClick={() => setActiveTab(tab)}
-                className={`flex-1 py-4 text-sm font-semibold transition-colors ${
+                className={`flex-1 py-2.5 px-2 text-sm font-semibold rounded-full transition-all m3-press ${
                   activeTab === tab
-                    ? 'border-b-2 border-indigo-600 text-indigo-700 dark:text-indigo-400'
-                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'bg-indigo-600 text-white shadow-md'
+                    : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 {TAB_LABELS[tab]}
@@ -276,7 +289,7 @@ export const Step3_Workspace: React.FC<Step3Props> = ({ initialData, initialTemp
         </div>
 
         {/* DOWNLOAD BAR */}
-        <div className="p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] dark:shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.5)] z-10 sticky bottom-0">
+        <div className="p-4 glass border-x-0 border-b-0 z-10 sticky bottom-0">
           <div className="mb-3 flex items-center justify-between gap-3 text-xs">
             <span className="text-slate-500 dark:text-slate-400" aria-live="polite">
               {pageTarget !== null
@@ -313,7 +326,7 @@ export const Step3_Workspace: React.FC<Step3Props> = ({ initialData, initialTemp
       </div>
 
       {/* RIGHT: preview + copilot */}
-      <div className="w-full lg:w-1/2 bg-slate-200 dark:bg-slate-950 relative h-[60vh] lg:h-auto border-t lg:border-t-0 border-slate-300 dark:border-slate-800 overflow-hidden">
+      <div className="w-full lg:w-1/2 bg-slate-100/60 dark:bg-black/20 relative h-[60vh] lg:h-auto border-t lg:border-t-0 border-slate-300 dark:border-slate-800 overflow-hidden">
         <ErrorBoundary variant="panel">
           <Suspense fallback={<div className="h-full w-full flex items-center justify-center text-sm text-slate-500 dark:text-slate-400">Loading document engine…</div>}>
             <PdfPreviewPanel data={previewData} templateId={template} onPageCount={handlePageCount} />

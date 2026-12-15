@@ -76,7 +76,7 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
       animate={{ opacity: 1, scale: 1 }}
       className="max-w-3xl mx-auto mt-4"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col min-h-[500px]">
+      <div className="glass rounded-[2rem] overflow-hidden flex flex-col min-h-[500px]">
         {/* Progress bar */}
         <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800">
           <motion.div
@@ -114,7 +114,7 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
                 className="space-y-6"
               >
                 {currentCompany.questions.map((question, idx) => (
-                  <div key={idx} className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-xl border border-slate-200/60 dark:border-slate-700/50 shadow-sm relative">
+                  <div key={idx} className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-3xl border border-slate-200/60 dark:border-slate-700/50 shadow-sm relative">
                     <div className="absolute -top-3 left-4 bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-widest shadow-sm">
                       Question {idx + 1}
                     </div>
@@ -139,7 +139,7 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
               type="button"
               onClick={goBack}
               disabled={currentStep === 0}
-              className="sm:w-auto px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold transition-all hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="sm:w-auto px-4 py-3 rounded-full border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold transition-all hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               <ArrowLeft className="w-5 h-5" />
               Back
@@ -147,7 +147,7 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
             <button
               type="button"
               onClick={() => goNext(true)}
-              className="sm:w-auto px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold transition-all hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-2"
+              className="sm:w-auto px-4 py-3 rounded-full border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold transition-all hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-2"
             >
               <SkipForward className="w-4 h-4" />
               Skip
@@ -156,7 +156,7 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
               type="button"
               onClick={() => goNext(false)}
               disabled={!isValid && currentCompany.questions.length > 0}
-              className="flex-1 bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
+              className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-full transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg m3-press"
             >
               {currentStep === questions.length - 1 ? 'Compile Optimized Resume' : 'Next Company'}
               <ArrowRight className="w-5 h-5" />

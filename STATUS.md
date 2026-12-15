@@ -9,9 +9,9 @@ Last updated: 2026-12-15
 
 | | |
 |---|---|
-| Current phase | All phases complete |
-| Status | Done — pending push/PR and redeploy |
-| Next action | Push the `rework` branch, open a PR, then redeploy Render (with `CORS_ORIGINS`) and Vercel (with `VITE_API_URL`) |
+| Current phase | Feature track — F1 done, F2 next |
+| Status | In progress |
+| Next action | F2: fresher / first-timer workflow |
 | Blocked on | Nothing |
 
 ## Session log
@@ -129,6 +129,23 @@ Last updated: 2026-12-15
 ### 2026-12-15 (session 12)
 - Switched the default models in `server/config.ts`: **`openai/gpt-oss-120b`** for generation and reasoning, **`qwen/qwen3.6-27b`** for fast tasks (each overridable via `GROQ_MODEL_*`).
 - Updated `.env.example`. `npm run typecheck` clean.
+
+### 2026-12-15 (session 13)
+- **F1 delivered: Material You + Liquid Glass.**
+  - `src/theme/palette.ts` + `src/hooks/useAccent.ts`: seed color -> tonal palette, persisted, with an accent picker in the top bar.
+  - `src/index.css`: Material role variables, Tailwind slate/indigo remapped onto them, glass materials, reduced-motion/transparency rules.
+  - New app shell: `shell/AppSidebar`, `shell/TopBar`, `shell/MobileNav`, `shell/navigation` (one destination model for all three).
+  - Workspace tabs are controlled by the shell; Copilot is a bottom sheet on mobile.
+- **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (48), `npm run build` all pass; in the browser the shell renders (sidebar, top bar, mobile nav), the dynamic palette is applied (`--m3-light-primary` set from the seed), dark mode switches the tonal roles, glass blur is active, and there are no console errors.
+
+### 2026-12-15 (session 14)
+- **Fixed dark-mode contrast:** the Tailwind remap had mapped `slate-200/300/400` onto dark Material roles, which made `dark:text-slate-200/300` invisible. Those scales are no longer remapped (verified in the browser: computed text is light on a dark surface).
+- **Fixed Groq rate-limit handling:**
+  - retries now honor the provider's Retry-After / "try again in Xs" hint (capped at 20s) instead of a ~0.5s backoff;
+  - HTTP 413 (request over the plan's TPM limit) maps to an actionable `AI_RATE_LIMITED` message instead of a generic failure;
+  - per-task output caps (`max_tokens`) for every endpoint;
+  - the generation prompt no longer repeats the raw resume text (it was sent alongside the extracted facts).
+- **Note:** the account's gpt-oss-120b tier allows 8,000 tokens/minute, so large resumes can still hit the limit; the retry now waits it out. The `TT: undefined function` line is a harmless pdf.js font warning.
 
 ## Done
 

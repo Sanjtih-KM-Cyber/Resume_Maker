@@ -71,15 +71,44 @@ const isRetryable = (error: unknown): boolean => {
   return status === 429 || status >= 500;
 };
 
+/** How long Groq says to wait, from the Retry-After header or the message. */
+const retryAfterMs = (error: unknown): number | undefined => {
+  const headers = (error as { headers?: { get?: (name: string) => string | null } })?.headers;
+  const header = headers?.get?.('retry-after');
+  if (header) {
+    const seconds = Number(header);
+    if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+  }
+
+  const message = error instanceof Error ? error.message : '';
+  const match = message.match(/try again in ([\d.]+)s/i);
+  if (match) return Math.ceil(parseFloat(match[1]) * 1000);
+  return undefined;
+};
+
+const retryDelayMs = (error: unknown, attempt: number): number => {
+  if (statusOf(error) === 429) {
+    const hinted = retryAfterMs(error);
+    if (hinted !== undefined) return Math.min(hinted + 250, 20_000);
+  }
+  return backoffMs(attempt);
+};
+
 const toAiError = (error: unknown): AiError => {
   if (isAbort(error)) {
     return new AiError('AI_TIMEOUT', 'The AI request timed out. Please try again.');
   }
   const status = statusOf(error);
+  if (status === 413) {
+    return new AiError(
+      'AI_RATE_LIMITED',
+      'This request is too large for the Groq plan token limit. Shorten the resume or upgrade the Groq plan, then try again.'
+    );
+  }
   if (status === 429) {
     return new AiError(
       'AI_RATE_LIMITED',
-      'The AI service is rate limited right now. Please wait a moment and try again.'
+      'The AI service is rate limited right now. Please wait a few seconds and try again.'
     );
   }
   if (status === 401 || status === 403) {
@@ -105,7 +134,8 @@ async function callGroq(options: CallGroqOptions): Promise<string> {
   let lastError: unknown;
 
   for (let attempt = 0; attempt <= config.ai.maxRetries; attempt++) {
-    if (attempt > 0) await sleep(backoffMs(attempt));
+    // Wait as long as the provider asks on rate limits, otherwise exponential backoff.
+    if (attempt > 0) await sleep(retryDelayMs(lastError, attempt));
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), config.ai.timeoutMs);

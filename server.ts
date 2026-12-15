@@ -218,6 +218,7 @@ app.post("/api/analyze", async (req, res) => {
         targetRole: parsed.data.targetRole,
       }),
       schema: AnalyzeResponseSchema,
+      maxTokens: 1200,
       requestId: res.locals.requestId,
     });
 
@@ -246,8 +247,13 @@ app.post("/api/generate", async (req, res) => {
     const base = emptyResume();
     const data = await generateJson({
       task: "generate",
-      ...buildGeneratePrompt({ ...parsed.data, extracted }),
+      ...buildGeneratePrompt({
+        targetRole: parsed.data.targetRole,
+        interviewAnswers: parsed.data.interviewAnswers,
+        extracted,
+      }),
       schema: ResumeDataSchema,
+      maxTokens: 3200,
       prepare: (raw) => {
         const merged = mergeWithInvariants(base, raw);
 
@@ -306,6 +312,7 @@ app.post("/api/copilot", async (req, res) => {
         selection: parsed.data.selection,
       }),
       schema: CopilotResponseSchema,
+      maxTokens: 1200,
       prepare: (raw) => {
         const result = CopilotResponseSchema.parse(raw);
         assertDestructiveOperationsAllowed(result.operations, parsed.data.userCommand);
@@ -358,6 +365,7 @@ app.post("/api/regenerate-section", async (req, res) => {
         instruction: parsed.data.instruction,
       }),
       schema: CopilotResponseSchema,
+      maxTokens: 1000,
       prepare: (raw) => {
         const result = CopilotResponseSchema.parse(raw);
         assertSectionScoped(result.operations, parsed.data.section);
@@ -383,6 +391,7 @@ app.post("/api/metrics", async (req, res) => {
       task: "metrics",
       ...buildMetricsPrompt(parsed.data),
       schema: MetricsResponseSchema,
+      maxTokens: 400,
       requestId: res.locals.requestId,
     });
 
@@ -401,7 +410,7 @@ app.post("/api/generate-outreach", async (req, res) => {
     const pitch = await generateText({
       task: "outreach",
       ...buildOutreachPrompt(parsed.data),
-      maxTokens: 700,
+      maxTokens: 500,
       requestId: res.locals.requestId,
     });
 
@@ -421,6 +430,7 @@ app.post("/api/linkedin", async (req, res) => {
       task: "linkedin",
       ...buildLinkedinPrompt(parsed.data),
       schema: LinkedinResponseSchema,
+      maxTokens: 400,
       requestId: res.locals.requestId,
     });
 
@@ -439,6 +449,7 @@ app.post("/api/rephrase-bullet", async (req, res) => {
     const polished = await generateText({
       task: "rephrase",
       ...buildRephrasePrompt(parsed.data),
+      maxTokens: 200,
       requestId: res.locals.requestId,
     });
 

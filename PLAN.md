@@ -153,6 +153,45 @@
 
 ---
 
+# Feature Track (post-rework)
+
+New product work requested after the rework. Same rules: each item is done only when verified.
+
+## F1 - Material You + Liquid Glass UI
+
+- [x] Dynamic color: seed color ("wallpaper") -> tonal palette, persisted (`src/theme/palette.ts`, `useAccent`).
+- [x] Tonal role system in CSS variables; Tailwind's slate/indigo scales re-mapped onto the roles so every component inherits the palette.
+- [x] Glass reserved for floating layers (top bar, popovers, Copilot, toasts, mobile nav); solid surfaces for content.
+- [x] App shell: persistent sidebar (full on `lg`, icon rail on `md`), top bar with context + personalization, mobile bottom navigation.
+- [x] Copilot: bottom sheet on mobile, floating panel on desktop.
+- [x] `prefers-reduced-motion` and `prefers-reduced-transparency` support.
+- [ ] Polish: inner editor card geometry, keyboard command palette for navigation.
+
+## F2 - Fresher / first-timer workflow
+
+- [ ] Experience-level mode (`fresher` | `experienced`) on upload, persisted with the request.
+- [ ] Extraction also captures projects, coursework, hackathons and certifications.
+- [ ] Fresher mode never returns `422 NO_WORK_EXPERIENCE`; it interviews about projects/education instead.
+- [ ] Fresher-specific generation prompt (education/projects first, skills-forward, no fake tenure).
+- [ ] Workspace empty states for missing work history; education-first template default.
+
+## F3 - ATS accuracy score & optimizer
+
+- [ ] Deterministic scorer in `shared/ats.ts` (keyword coverage vs job description, contact completeness, quantified bullets, action verbs, repeated words, section presence, length).
+- [ ] Score card in the workspace with a per-category breakdown and concrete suggestions.
+- [ ] Missing-keyword list with one-click insertion into summary/skills.
+- [ ] Optional job description input that feeds both the score and the generation prompt.
+
+## F4 - LinkedIn job / profile import
+
+- [ ] `POST /api/import/linkedin` with strict URL validation (https, `linkedin.com` host only), timeout and size cap.
+- [ ] Job link -> job description text -> tailored generation.
+- [ ] Profile link -> best-effort text (LinkedIn often blocks it) with a clear message and a paste fallback.
+- [ ] Upload screen accepts job link, profile link, resume text, or any combination.
+- [ ] Never bypass a login wall; respect robots/ToS.
+
+---
+
 ## Audit traceability
 
 Every finding from the original code review maps to a phase:
