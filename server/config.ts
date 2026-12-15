@@ -19,11 +19,11 @@ export type TaskName =
 export const config = {
   models: {
     /** Best instruction-following model for long, structured outputs. */
-    generation: process.env.GROQ_MODEL_GENERATION || 'llama-3.3-70b-versatile',
+    generation: process.env.GROQ_MODEL_GENERATION || 'openai/gpt-oss-120b',
     /** Strong reasoning for analysis / interview question generation. */
-    reasoning: process.env.GROQ_MODEL_REASONING || 'llama-3.3-70b-versatile',
+    reasoning: process.env.GROQ_MODEL_REASONING || 'openai/gpt-oss-120b',
     /** Cheap, fast model for short rewrites and small JSON payloads. */
-    fast: process.env.GROQ_MODEL_FAST || 'llama-3.1-8b-instant',
+    fast: process.env.GROQ_MODEL_FAST || 'qwen/qwen3.6-27b',
   },
   ai: {
     timeoutMs: num(process.env.GROQ_TIMEOUT_MS, 60_000),

@@ -126,6 +126,10 @@ Last updated: 2026-12-15
   - `.nvmrc` and `.gitattributes` added.
 - **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (48), `npm run eval`, `npm run build` all pass; `npm run e2e` passed on rerun (the first run failed because Vite forced a full page reload right after the lockfile changed).
 
+### 2026-12-15 (session 12)
+- Switched the default models in `server/config.ts`: **`openai/gpt-oss-120b`** for generation and reasoning, **`qwen/qwen3.6-27b`** for fast tasks (each overridable via `GROQ_MODEL_*`).
+- Updated `.env.example`. `npm run typecheck` clean.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown
