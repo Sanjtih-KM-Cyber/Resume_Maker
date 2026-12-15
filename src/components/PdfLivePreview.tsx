@@ -57,12 +57,14 @@ export const PdfLivePreview: React.FC<PdfLivePreviewProps> = ({ blob, onPageCoun
     >
       {/* Only on the first load: re-renders keep the previous page visible
           instead of flashing a spinner over it. */}
-      {loading && blob && !pdfDoc && (
+      {loading && !pdfDoc && (
         <div className="absolute inset-0 flex items-center justify-center bg-white/40 dark:bg-black/30 z-10">
           <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
         </div>
       )}
-      {!blob ? (
+      {/* Keyed off the rendered document, not the blob: BlobProvider emits null
+          while rebuilding, and that must not unmount the pages. */}
+      {numPages === 0 ? (
         <div className="text-slate-500 my-auto">Generating Preview...</div>
       ) : (
         <div className="flex flex-col gap-8 w-full max-w-4xl items-center pb-20">
@@ -127,8 +129,13 @@ const PdfPage: React.FC<PdfPageProps> = ({ pageNumber, pdfDoc, containerRef }) =
         if (!context) return;
 
         const outputScale = window.devicePixelRatio || 1;
-        canvas.width = Math.floor(viewport.width * outputScale);
-        canvas.height = Math.floor(viewport.height * outputScale);
+        const targetWidth = Math.floor(viewport.width * outputScale);
+        const targetHeight = Math.floor(viewport.height * outputScale);
+
+        // Assigning width/height clears the canvas (visible flash). Only do it
+        // when the size actually changes.
+        if (canvas.width !== targetWidth) canvas.width = targetWidth;
+        if (canvas.height !== targetHeight) canvas.height = targetHeight;
         canvas.style.width = Math.floor(viewport.width) + 'px';
         canvas.style.height = Math.floor(viewport.height) + 'px';
 

@@ -189,6 +189,10 @@ Last updated: 2026-12-15
   - ATS card: verdict label (`Weak` / `Needs work` / `Strong`) and an "Improve your score with Copilot" action that targets the weakest category.
 - Verified: typecheck, lint, 59 tests, build.
 
+### 2026-12-15 (session 19)
+- PDF preview no longer flashes on re-render: pages are keyed off the rendered document (not the transient null blob from `BlobProvider`), and the canvas size is only reassigned when it actually changes.
+- Verified: typecheck, lint, build.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown
