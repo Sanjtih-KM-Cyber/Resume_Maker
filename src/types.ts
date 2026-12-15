@@ -75,3 +75,5 @@ export type TemplateId =
   | 'ledger-2026';
 
 export type AppStep = 'upload' | 'interview' | 'workspace';
+
+export type WorkspaceTab = 'details' | 'templates' | 'outreach';

@@ -12,13 +12,14 @@ export const CopilotPanel = ({ copilot }: CopilotPanelProps) => {
 
   return (
     <motion.div
-      initial={{ x: '100%', opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      exit={{ x: '100%', opacity: 0 }}
-      transition={{ type: 'spring', bounce: 0, duration: 0.4 }}
-      className="absolute top-0 right-0 w-full sm:w-96 h-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl z-50 flex flex-col"
+      initial={{ opacity: 0, y: 40 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 40 }}
+      transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
+      // Mobile: bottom sheet. Desktop: floating panel inside the preview column.
+      className="fixed inset-x-0 bottom-0 z-[60] max-h-[80%] rounded-t-[2rem] sm:absolute sm:inset-auto sm:top-0 sm:right-0 sm:h-full sm:max-h-none sm:w-96 sm:rounded-none glass-strong border-x-0 border-b-0 sm:border-x sm:border-b-0 sm:border-l-0 flex flex-col"
     >
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-950">
+      <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-transparent">
         <div className="flex items-center gap-2">
           <div className="p-2 bg-indigo-100 dark:bg-indigo-900/50 rounded-lg text-indigo-600 dark:text-indigo-400">
             <Sparkles className="w-5 h-5" />

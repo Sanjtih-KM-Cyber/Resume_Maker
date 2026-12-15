@@ -1,8 +1,205 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ---------------------------------------------------------------------------
+   Material You dynamic color.
+
+   src/theme/palette.ts writes --m3-light-* / --m3-dark-* from the seed color
+   (the web equivalent of the Android wallpaper). The role block picks the
+   right set for the current mode.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Light defaults (also the no-JS fallback). */
+  --m3-light-primary: #4f46e5;
+  --m3-light-on-primary: #ffffff;
+  --m3-light-primary-container: #e0e7ff;
+  --m3-light-on-primary-container: #1e1b4b;
+  --m3-light-secondary-container: #e0e7ff;
+  --m3-light-surface: #fbfbfe;
+  --m3-light-surface-container-low: #f5f5fa;
+  --m3-light-surface-container: #efeff6;
+  --m3-light-surface-container-high: #e9e9f1;
+  --m3-light-on-surface: #1b1b21;
+  --m3-light-on-surface-variant: #46464f;
+  --m3-light-outline: #777680;
+  --m3-light-outline-variant: #c7c5d0;
+
+  /* Dark defaults. */
+  --m3-dark-primary: #7c82ff;
+  --m3-dark-on-primary: #ffffff;
+  --m3-dark-primary-container: #2e2a5e;
+  --m3-dark-on-primary-container: #e0e0ff;
+  --m3-dark-secondary-container: #33334d;
+  --m3-dark-surface: #121218;
+  --m3-dark-surface-container-low: #191920;
+  --m3-dark-surface-container: #1e1e26;
+  --m3-dark-surface-container-high: #282830;
+  --m3-dark-on-surface: #e5e1e9;
+  --m3-dark-on-surface-variant: #c8c5d0;
+  --m3-dark-outline: #92909a;
+  --m3-dark-outline-variant: #46464f;
+
+  /* Active roles (light). */
+  --m3-primary: var(--m3-light-primary);
+  --m3-on-primary: var(--m3-light-on-primary);
+  --m3-primary-container: var(--m3-light-primary-container);
+  --m3-on-primary-container: var(--m3-light-on-primary-container);
+  --m3-secondary-container: var(--m3-light-secondary-container);
+  --m3-surface: var(--m3-light-surface);
+  --m3-surface-container-low: var(--m3-light-surface-container-low);
+  --m3-surface-container: var(--m3-light-surface-container);
+  --m3-surface-container-high: var(--m3-light-surface-container-high);
+  --m3-on-surface: var(--m3-light-on-surface);
+  --m3-on-surface-variant: var(--m3-light-on-surface-variant);
+  --m3-outline: var(--m3-light-outline);
+  --m3-outline-variant: var(--m3-light-outline-variant);
+}
+
+.dark {
+  --m3-primary: var(--m3-dark-primary);
+  --m3-on-primary: var(--m3-dark-on-primary);
+  --m3-primary-container: var(--m3-dark-primary-container);
+  --m3-on-primary-container: var(--m3-dark-on-primary-container);
+  --m3-secondary-container: var(--m3-dark-secondary-container);
+  --m3-surface: var(--m3-dark-surface);
+  --m3-surface-container-low: var(--m3-dark-surface-container-low);
+  --m3-surface-container: var(--m3-dark-surface-container);
+  --m3-surface-container-high: var(--m3-dark-surface-container-high);
+  --m3-on-surface: var(--m3-dark-on-surface);
+  --m3-on-surface-variant: var(--m3-dark-on-surface-variant);
+  --m3-outline: var(--m3-dark-outline);
+  --m3-outline-variant: var(--m3-dark-outline-variant);
+}
+
+/* Re-map Tailwind scales onto Material roles so every component inherits the
+   dynamic palette without being rewritten. 800-950 stay untouched: they back
+   dark buttons and dark surfaces where white text must remain readable. */
+:root {
+  --color-indigo-50: var(--m3-primary-container);
+  --color-indigo-100: var(--m3-primary-container);
+  --color-indigo-200: color-mix(in srgb, var(--m3-primary) 22%, var(--m3-primary-container));
+  --color-indigo-300: color-mix(in srgb, var(--m3-primary) 45%, var(--m3-primary-container));
+  --color-indigo-400: color-mix(in srgb, var(--m3-primary) 70%, var(--m3-primary-container));
+  --color-indigo-500: var(--m3-primary);
+  --color-indigo-600: var(--m3-primary);
+  --color-indigo-700: color-mix(in srgb, var(--m3-primary) 85%, #000000);
+  --color-indigo-800: var(--m3-on-primary-container);
+  --color-indigo-900: var(--m3-primary-container);
+
+  /* 200-400 are left untouched on purpose: they carry dark-mode text
+     (`dark:text-slate-200`) and light borders, and remapping them made text
+     disappear in dark mode. */
+  --color-slate-50: var(--m3-surface-container-low);
+  --color-slate-100: var(--m3-surface-container);
+  --color-slate-500: var(--m3-on-surface-variant);
+  --color-slate-600: var(--m3-on-surface-variant);
+  --color-slate-700: var(--m3-outline);
+}
+
 @layer base {
-  html, body, #root {
-    @apply h-full min-h-screen w-full m-0 p-0 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50;
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--m3-on-surface);
+    background-color: var(--m3-surface);
+    /* Material You tonal wash + Liquid Glass depth. */
+    background-image:
+      radial-gradient(1100px 700px at 8% -10%, var(--m3-primary-container), transparent 60%),
+      radial-gradient(900px 600px at 100% 0%, color-mix(in srgb, var(--m3-secondary-container) 80%, transparent), transparent 55%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: var(--m3-primary-container);
+    color: var(--m3-on-primary-container);
+  }
+}
+
+@layer components {
+  /* Liquid Glass: translucent, blurred, lit from the top edge. */
+  .glass {
+    background: color-mix(in srgb, var(--m3-surface) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid color-mix(in srgb, var(--m3-outline) 26%, transparent);
+    box-shadow:
+      0 12px 40px -16px color-mix(in srgb, var(--m3-on-surface) 30%, transparent),
+      inset 0 1px 0 color-mix(in srgb, #ffffff 45%, transparent);
+  }
+
+  .glass-strong {
+    background: color-mix(in srgb, var(--m3-surface-container) 88%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    border: 1px solid color-mix(in srgb, var(--m3-outline) 24%, transparent);
+    box-shadow:
+      0 18px 50px -20px color-mix(in srgb, var(--m3-on-surface) 35%, transparent),
+      inset 0 1px 0 color-mix(in srgb, #ffffff 40%, transparent);
+  }
+
+  .m3-card {
+    background: var(--m3-surface-container);
+    border-radius: 1.75rem;
+  }
+
+  .m3-pill {
+    border-radius: 9999px;
+  }
+
+  .m3-press {
+    transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  .m3-press:active {
+    transform: scale(0.97);
+  }
+
+  .m3-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .m3-scroll::-webkit-scrollbar-thumb {
+    background: var(--m3-outline-variant);
+    border-radius: 9999px;
+  }
+  .m3-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Respect the user's motion and transparency preferences. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass,
+  .glass-strong {
+    background: var(--m3-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
