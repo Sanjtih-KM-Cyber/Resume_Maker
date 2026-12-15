@@ -114,11 +114,11 @@ export const Step2_Interview: React.FC<Step2Props> = ({ questions, onComplete })
                 className="space-y-6"
               >
                 {currentCompany.questions.map((question, idx) => (
-                  <div key={idx} className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-3xl border border-slate-200/60 dark:border-slate-700/50 shadow-sm relative">
-                    <div className="absolute -top-3 left-4 bg-indigo-100 dark:bg-indigo-500/30 text-indigo-700 dark:text-indigo-100 border border-indigo-200 dark:border-indigo-400/50 text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest shadow-sm">
+                  <div key={idx} className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-3xl border border-slate-200/60 dark:border-slate-700/50 shadow-sm">
+                    <div className="inline-block bg-indigo-100 dark:bg-indigo-500/30 text-indigo-700 dark:text-indigo-100 border border-indigo-200 dark:border-indigo-400/50 text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-widest mb-3">
                       Question {idx + 1}
                     </div>
-                    <p className="text-[15px] text-slate-800 dark:text-slate-200 font-medium leading-relaxed mt-2 mb-4">
+                    <p className="text-[15px] text-slate-800 dark:text-slate-200 font-medium leading-relaxed mb-4">
                       {question}
                     </p>
                     <textarea

@@ -7,6 +7,8 @@ interface AtsScoreCardProps {
   data: ResumeData;
   onAddKeyword: (keyword: string) => void;
   onOptimize: (jobDescription: string) => void;
+  /** Asks the Copilot to strengthen the weak parts of the score. */
+  onBoost: () => void;
   optimizing: boolean;
   disabled: boolean;
 }
@@ -16,6 +18,7 @@ export const AtsScoreCard = ({
   data,
   onAddKeyword,
   onOptimize,
+  onBoost,
   optimizing,
   disabled,
 }: AtsScoreCardProps) => {
@@ -29,6 +32,11 @@ export const AtsScoreCard = ({
         ? 'text-amber-600 dark:text-amber-400'
         : 'text-rose-600 dark:text-rose-400';
 
+  const verdict = report.score >= 80 ? 'Strong' : report.score >= 60 ? 'Needs work' : 'Weak';
+  const weakest = [...report.categories].sort(
+    (a, b) => b.max - b.score - (a.max - a.score)
+  )[0];
+
   return (
     <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2 mb-4">
@@ -37,7 +45,7 @@ export const AtsScoreCard = ({
         </h3>
         <span className={`text-2xl font-black ${scoreColor}`} aria-live="polite">
           {report.score}
-          <span className="text-xs font-semibold text-slate-400">/100</span>
+          <span className="text-xs font-semibold text-slate-400">/100 · {verdict}</span>
         </span>
       </div>
 
@@ -66,6 +74,16 @@ export const AtsScoreCard = ({
       </div>
 
       <div className="mt-5">
+        <button
+          type="button"
+          onClick={onBoost}
+          disabled={disabled || optimizing}
+          className="mb-4 w-full flex items-center justify-center gap-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 disabled:opacity-40 disabled:cursor-not-allowed m3-press transition-colors"
+        >
+          <Sparkles className="w-4 h-4" />
+          Improve your score with Copilot{weakest ? ` (${weakest.label.toLowerCase()})` : ''}
+        </button>
+
         <label
           htmlFor="ats-jd"
           className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider"

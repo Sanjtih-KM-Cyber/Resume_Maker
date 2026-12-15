@@ -192,6 +192,12 @@ export const Step3_Workspace: React.FC<Step3Props> = ({
                 data={data}
                 onAddKeyword={addKeyword}
                 onOptimize={copilot.tailor}
+                onBoost={() => {
+                  setActiveTab('copilot');
+                  copilot.send(
+                    'Strengthen my weakest ATS areas: rewrite bullets so they quantify impact (numbers, %, $, scale) using only facts already in the document. Do not invent metrics, and do not remove entries.'
+                  );
+                }}
                 optimizing={copilot.regenerating === 'tailor'}
                 disabled={regenerateDisabled}
               />

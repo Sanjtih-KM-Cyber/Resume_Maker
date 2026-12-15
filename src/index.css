@@ -151,6 +151,13 @@
       inset 0 1px 0 color-mix(in srgb, #ffffff 40%, transparent);
   }
 
+  /* The white inset highlight looks like a smudge on dark surfaces. */
+  .dark .glass,
+  .dark .glass-strong {
+    box-shadow: 0 14px 40px -20px rgba(0, 0, 0, 0.7);
+    border-color: color-mix(in srgb, var(--m3-outline) 18%, transparent);
+  }
+
   .m3-card {
     background: var(--m3-surface-container);
     border-radius: 1.75rem;

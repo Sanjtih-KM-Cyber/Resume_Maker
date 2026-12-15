@@ -181,6 +181,14 @@ Last updated: 2026-12-15
 - **Output quality:** prompts now explicitly forbid printing `(X)/(Y)/(Z)` labels and cap bullet length; the X-Y-Z formula is a structure, not text.
 - **Verification:** typecheck, lint, 59 tests, build, eval (61 templates across 10 layouts) and e2e all pass.
 
+### 2026-12-15 (session 18)
+- UI polish from feedback:
+  - PDF preview: no shadow/ring around the page, and the loading spinner only appears on the first load (no flashing on every re-render).
+  - "Question N" pill moved into normal flow so the scroll container can't clip it.
+  - Dark glass: removed the white inset highlight that read as a smudge.
+  - ATS card: verdict label (`Weak` / `Needs work` / `Strong`) and an "Improve your score with Copilot" action that targets the weakest category.
+- Verified: typecheck, lint, 59 tests, build.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown

@@ -55,7 +55,9 @@ export const PdfLivePreview: React.FC<PdfLivePreviewProps> = ({ blob, onPageCoun
       className="w-full h-full flex flex-col items-center p-4 md:p-8 bg-slate-100/70 dark:bg-black/10"
       style={{ height: '100%', overflowY: 'auto' }}
     >
-      {loading && blob && (
+      {/* Only on the first load: re-renders keep the previous page visible
+          instead of flashing a spinner over it. */}
+      {loading && blob && !pdfDoc && (
         <div className="absolute inset-0 flex items-center justify-center bg-white/40 dark:bg-black/30 z-10">
           <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
         </div>
@@ -159,13 +161,10 @@ const PdfPage: React.FC<PdfPageProps> = ({ pageNumber, pdfDoc, containerRef }) =
   return (
     <div ref={wrapperRef} className="w-full flex justify-center">
       {visible ? (
-        <canvas
-          ref={canvasRef}
-          className="bg-white max-w-full rounded-sm shadow-lg ring-1 ring-black/5 dark:ring-white/10"
-        />
+        <canvas ref={canvasRef} className="bg-white max-w-full" />
       ) : (
         <div
-          className="w-full max-w-[816px] aspect-[210/297] bg-white rounded-sm shadow-lg ring-1 ring-black/5 dark:ring-white/10"
+          className="w-full max-w-[816px] aspect-[210/297] bg-white"
           aria-hidden="true"
         />
       )}
