@@ -70,6 +70,7 @@ DATA RULES
 - PROMOTIONS: if a single company tenure exceeds 4 years and involves title promotions, split them into separate chronological entries within workExperience, newest first.
 - ATS OPTIMIZATION: impeccable spelling and grammar. Never repeat the same action verb within one company; diversify vocabulary.
 - SKILLS: group into exactly three arrays tuned to the target role: coreExpertise, technicalTools, methodologies.
+- CONTACT LINKS: if the extracted contact info has linkedinUrl or portfolioUrl, copy them into the output unchanged.
 
 OUTPUT CONTRACT: Return a single JSON object and nothing else, with this exact structure:
 {

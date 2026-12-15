@@ -23,6 +23,8 @@ export interface UploadPayload {
   jobDescription?: string;
   /** Optional text imported from a LinkedIn profile (F4). */
   profileText?: string;
+  /** Profile URL the user imported, kept even if the page text lacks it. */
+  linkedinUrl?: string;
 }
 
 export type TemplateId =
@@ -87,7 +89,15 @@ export type TemplateId =
   | 'kinetic-sidebar-2026'
   | 'terminal-2026'
   | 'aurora-split-2026'
-  | 'ledger-2026';
+  | 'ledger-2026'
+  | 'gutter-signal'
+  | 'gutter-mono'
+  | 'banded-horizon'
+  | 'banded-kiln'
+  | 'masthead-press'
+  | 'masthead-noir'
+  | 'monogram-ivory'
+  | 'monogram-aurora';
 
 export type AppStep = 'upload' | 'interview' | 'workspace';
 

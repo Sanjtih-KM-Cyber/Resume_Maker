@@ -199,6 +199,16 @@ Last updated: 2026-12-15
 - **Fonts:** 12 body fonts (Inter, Lato, Open Sans, Source Sans 3, IBM Plex Sans, Montserrat, Nunito, Roboto Slab, Merriweather, Playfair Display, Lora, IBM Plex Mono) registered from @fontsource WOFF files on jsDelivr, with a picker in the Templates tab and a safe fallback to built-in PDF fonts when unavailable. Persisted with the workspace.
 - **Verified:** rendering a real PDF in Node with the Inter WOFF works; typecheck, lint, 59 tests and build pass.
 
+### 2026-12-15 (session 21)
+- **Template system rebuilt:**
+  - 14 structural families (added gutter, banded, masthead, monogram).
+  - Every template renamed (Meridian, Signal, Atelier, Charter, Mono Grid, ...) and **grouping is now derived from the layout**, not hand-assigned.
+  - 69 templates total (8 new designs), all unique layout+theme combinations (enforced by the eval).
+  - Theme patterns extended: double/tag section headings, bullet styles (dot/dash/square/arrow), name casing.
+- **Copilot can now edit what users asked for:** new `set_contact` (including `linkedinUrl` / `portfolioUrl`) and `set_education_page_break` operations.
+- **LinkedIn is captured end to end:** extraction reads `linkedinUrl`/`portfolioUrl`, the profile URL the user imports is kept even if the page text lacks it, and the generation prompt preserves them.
+- **Verified:** typecheck, lint, 60 tests, eval (69 templates across 14 layouts), build.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown

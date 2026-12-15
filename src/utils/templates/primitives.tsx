@@ -41,6 +41,8 @@ export const Photo = ({
 };
 
 export const SectionTitle = ({ children, theme }: { children: string; theme: TemplateTheme }) => {
+  if (!children) return null;
+
   const label = theme.headingTransform === 'uppercase' ? children.toUpperCase() : children;
   const textStyle = {
     fontFamily: theme.headingFontFamily,
@@ -70,6 +72,35 @@ export const SectionTitle = ({ children, theme }: { children: string; theme: Tem
     return <Text style={{ ...textStyle, marginTop: 11, marginBottom: 3 }}>{label}</Text>;
   }
 
+  if (theme.sectionStyle === 'double') {
+    return (
+      <View style={{ marginTop: 11, marginBottom: 5 }}>
+        <Text style={textStyle}>{label}</Text>
+        <View style={{ borderBottomWidth: 1, borderBottomColor: theme.accent, marginTop: 2 }} />
+        <View style={{ borderBottomWidth: 1, borderBottomColor: theme.accent, marginTop: 1.5 }} />
+      </View>
+    );
+  }
+
+  if (theme.sectionStyle === 'tag') {
+    return (
+      <View style={{ flexDirection: 'row', marginTop: 11, marginBottom: 5 }}>
+        <Text
+          style={{
+            ...textStyle,
+            color: theme.headerText,
+            backgroundColor: theme.accent,
+            paddingVertical: 1.5,
+            paddingHorizontal: 5,
+            borderRadius: 2,
+          }}
+        >
+          {label}
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View style={{ marginTop: 11, marginBottom: 5, borderBottomWidth: 1, borderBottomColor: theme.rule, paddingBottom: 2 }}>
       <Text style={textStyle}>{label}</Text>
@@ -77,12 +108,26 @@ export const SectionTitle = ({ children, theme }: { children: string; theme: Tem
   );
 };
 
+const BULLET_MARKS: Record<TemplateTheme['bullet'], string> = {
+  dot: '•',
+  dash: '–',
+  square: '▪',
+  arrow: '→',
+};
+
+export const bulletMark = (theme: TemplateTheme): string => BULLET_MARKS[theme.bullet];
+
+export const displayName = (data: ResumeData, theme: TemplateTheme): string => {
+  const name = data.contactInfo.fullName || 'Your Name';
+  return theme.nameTransform === 'upper' ? name.toUpperCase() : name;
+};
+
 export const HeaderLeft = ({ data, theme }: { data: ResumeData; theme: TemplateTheme }) => (
   <View style={{ marginBottom: 4 }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: theme.headingFontFamily, fontSize: 22, color: theme.name, letterSpacing: 0.2 }}>
-          {data.contactInfo.fullName || 'Your Name'}
+          {displayName(data, theme)}
         </Text>
         {data.contactInfo.targetTitle ? (
           <Text style={{ fontSize: 10.5, color: theme.accent, marginTop: 3 }}>
@@ -176,11 +221,19 @@ export const ContactBlock = ({ data, theme }: { data: ResumeData; theme: Templat
   );
 };
 
-export const SummarySection = ({ data, theme }: { data: ResumeData; theme: TemplateTheme }) => {
+export const SummarySection = ({
+  data,
+  theme,
+  title = 'Profile',
+}: {
+  data: ResumeData;
+  theme: TemplateTheme;
+  title?: string;
+}) => {
   if (!data.professionalSummary?.trim()) return null;
   return (
     <View>
-      <SectionTitle theme={theme}>Profile</SectionTitle>
+      <SectionTitle theme={theme}>{title}</SectionTitle>
       <Text style={{ fontSize: 8.8, lineHeight: 1.45, color: theme.text }}>
         {data.professionalSummary}
       </Text>
@@ -210,7 +263,7 @@ export const ExperienceEntry = ({
     </Text>
     {(work.bullets || []).map((bullet, bulletIndex) => (
       <View key={bulletIndex} style={{ flexDirection: 'row', marginBottom: 1.5 }}>
-        <Text style={{ fontSize: 8.5, color: theme.accent, width: 8 }}>•</Text>
+        <Text style={{ fontSize: 8.5, color: theme.accent, width: 8 }}>{bulletMark(theme)}</Text>
         <Text style={{ flex: 1, fontSize: 8.5, lineHeight: 1.4, color: theme.text }}>
           {bullet}
         </Text>
@@ -246,18 +299,24 @@ export const EducationSection = ({
   data,
   theme,
   compact = false,
+  title = 'Education',
 }: {
   data: ResumeData;
   theme: TemplateTheme;
   compact?: boolean;
+  title?: string;
 }) => {
   if (!data.education?.length) return null;
 
   return (
     <View>
-      <SectionTitle theme={theme}>Education</SectionTitle>
+      <SectionTitle theme={theme}>{title}</SectionTitle>
       {data.education.map((education, index) => (
-        <View key={index} style={{ marginBottom: compact ? 3 : 4 }}>
+        <View
+          key={index}
+          style={{ marginBottom: compact ? 3 : 4 }}
+          break={education.pageBreakBefore ? true : undefined}
+        >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Text style={{ fontFamily: theme.headingFontFamily, fontSize: 8.8, color: theme.name, flex: 1 }}>
               {education.institution}
@@ -380,7 +439,7 @@ export const OptionalSections = ({
         <SectionTitle theme={theme}>Certifications</SectionTitle>
         {data.certifications.map((certification, index) => (
           <Text key={index} style={{ fontSize: 8.3, color: theme.text, marginBottom: 1.5 }}>
-            • {certification}
+            {bulletMark(theme)} {certification}
           </Text>
         ))}
       </View>

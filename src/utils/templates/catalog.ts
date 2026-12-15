@@ -1,128 +1,132 @@
 import type { TemplateId } from '../../types';
-import type { TemplateDefinition, TemplateGroup, TemplateGroupId } from './types';
+import type { TemplateDefinition, TemplateGroup } from './types';
 import { themes } from './themes';
+import { LAYOUT_META, LAYOUT_ORDER } from './groups';
 
 /**
  * The single template registry.
  *
  * Declared as `Record<TemplateId, TemplateDefinition>` so the compiler
  * guarantees every id exists exactly once. A template is a layout + a theme;
- * no template re-implements another.
+ * no template re-implements another, and no two share a layout+theme pair
+ * (checked by `findDuplicateTemplates`).
  */
 
-const define = (
+const d = (
   name: string,
   description: string,
-  group: TemplateGroupId,
   layout: TemplateDefinition['layout'],
   theme: TemplateDefinition['theme']
-): TemplateDefinition => ({ name, description, group, layout, theme });
+): TemplateDefinition => ({ name, description, layout, theme });
 
 export const DEFAULT_TEMPLATE_ID: TemplateId = 'reverse-chronological';
 
 export const TEMPLATE_CATALOG: Record<TemplateId, TemplateDefinition> = {
-  // --- 2026 collection -----------------------------------------------------
-  'signal-2026': define('Signal', 'One accent rule, lots of air. The quiet 2026 default.', 'next-gen', 'classic', themes.mint),
-  'mono-grid-2026': define('Mono Grid', 'Monochrome split grid for dense technical histories.', 'next-gen', 'grid', themes.monochrome),
-  'editorial-serif-2026': define('Editorial Serif', 'Magazine-style centered serif with violet accents.', 'next-gen', 'editorial', themes.violet),
-  'quiet-luxury-2026': define('Quiet Luxury', 'Gold serif sidebar, generous whitespace, senior roles.', 'next-gen', 'sidebar', themes.gold),
-  'kinetic-sidebar-2026': define('Kinetic Sidebar', 'Bold warm sidebar with a strong visual rhythm.', 'next-gen', 'sidebar', themes.coral),
-  'terminal-2026': define('Terminal', 'Monospace, plain headings, built for engineers who ship.', 'next-gen', 'compact', themes.graphite),
-  'aurora-split-2026': define('Aurora Split', 'Deep indigo banner with a headshot and clean body.', 'next-gen', 'banner', themes.photoIndigo),
-  'ledger-2026': define('Ledger', 'Green financial serif in a tight one-page frame.', 'next-gen', 'compact', themes.forest),
+  // --- Single column -------------------------------------------------------
+  'reverse-chronological': d('Meridian', 'Calm single column with slate rules. The dependable default.', 'classic', themes.slate),
+  'signal-2026': d('Signal', 'Mint accents and lots of air. The quiet 2026 look.', 'classic', themes.mint),
+  'startup-minimal': d('Sprout', 'Geometric teal, light and optimistic.', 'classic', themes.teal),
+  'corporate-slate': d('Anchor', 'Conservative navy headings for enterprise roles.', 'classic', themes.navy),
+  minimal_pop: d('Blush', 'Clean base with a single rose accent.', 'classic', themes.rose),
+  operational_excellence: d('Verdant', 'Clear emerald rules and metric blocks.', 'classic', themes.emerald),
+  algorithmic_clean: d('Circuit', 'Steel blue accents with a clean code aesthetic.', 'classic', themes.azure),
+  'executive-gold-accent': d('Gilt', 'Serif headings with a gold underline.', 'classic', themes.gold),
+  'career-changer': d('Pivot', 'Transferable skills and a transition summary.', 'classic', themes.amber),
+  'minimalist-crimson': d('Ember', 'Restrained crimson accents, warm and direct.', 'classic', themes.crimson),
+  'warm-amber': d('Clay', 'Warm coral tone for people-facing roles.', 'classic', themes.coral),
+  'forest-green-structure': d('Evergreen', 'Green serif with underlined sections.', 'classic', themes.forest),
 
-  // --- Core & ATS ----------------------------------------------------------
-  'reverse-chronological': define('Reverse-Chronological', 'The dependable classic: newest role first.', 'core', 'classic', themes.slate),
-  minimalist: define('Minimalist', 'Strict black and white, centered and airy.', 'core', 'centered', themes.monochrome),
-  executive: define('Executive', 'Premium serif typography with a full accent rail.', 'core', 'rail', themes.gold),
-  'ats-max': define('ATS Max', 'Ultra-plain, keyword-friendly, maximum parse rate.', 'core', 'compact', themes.slate),
-  'one-page-condensed': define('One-Page Condensed', 'Tight spacing to fit seven-plus years on one page.', 'core', 'compact', themes.navy),
-  'targeted-precision': define('Targeted Precision', 'Headline-first banner mapped to the target role.', 'core', 'banner', themes.indigo),
-  'startup-minimal': define('Startup Minimal', 'Geometric and airy without the corporate stiffness.', 'core', 'classic', themes.teal),
-  'corporate-slate': define('Corporate Slate', 'Conservative navy headings for enterprise roles.', 'core', 'classic', themes.navy),
+  // --- Header band ---------------------------------------------------------
+  vibrant_creative: d('Mosaic', 'High-energy coral band for creative roles.', 'banner', themes.coral),
+  startup_bold: d('Spark', 'Playful amber band with confident headings.', 'banner', themes.amber),
+  fresh_canvas: d('Dew', 'Bright mint band, light and fresh.', 'banner', themes.mint),
+  'creative-pic': d('Portrait', 'Rose band with a circular headshot.', 'banner', themes.photoRose),
+  p_l_champion: d('Summit', 'Emerald band emphasizing budget and scale.', 'banner', themes.emerald),
+  'royal-purple': d('Regal', 'Violet band with a stately feel.', 'banner', themes.violet),
+  'vibrant-azure': d('Cobalt', 'Bright azure band, crisp and modern.', 'banner', themes.azure),
+  'corporate-pic': d('Headline', 'Slate band with a headshot for corporate roles.', 'banner', themes.photoSlate),
+  'coral-accent': d('Flare', 'Crimson band with warm undertones.', 'banner', themes.crimson),
+  'targeted-precision': d('Compass', 'Headline-first band mapped to the target role.', 'banner', themes.indigo),
+  'aurora-split-2026': d('Aurora', 'Deep indigo banner with a headshot and clean body.', 'banner', themes.photoIndigo),
 
-  // --- Modern & creative ---------------------------------------------------
-  vibrant_creative: define('Vibrant Creative', 'High-energy coral banner for creative roles.', 'modern', 'banner', themes.coral),
-  editorial_modern: define('Editorial Modern', 'Asymmetric magazine layout with centered type.', 'modern', 'editorial', themes.slate),
-  startup_bold: define('Startup Bold', 'Playful amber band with confident headings.', 'modern', 'banner', themes.amber),
-  minimal_pop: define('Minimal Pop', 'Clean base with a single rose accent.', 'modern', 'classic', themes.rose),
-  compact_hybrid: define('Compact Hybrid', 'Dense but stylized, good for long histories.', 'modern', 'compact', themes.violet),
-  fresh_canvas: define('Fresh Canvas', 'Bright mint band, light and optimistic.', 'modern', 'banner', themes.mint),
-  'combination-hybrid': define('Combination Hybrid', 'History on the left, skills matrix on the right.', 'modern', 'split', themes.navy),
-  technical: define('Technical', 'Engineering-focused, experience as a timeline.', 'modern', 'timeline', themes.azure),
-  'project-focused': define('Project-Focused', 'Project outcomes and tools take the lead.', 'modern', 'grid', themes.teal),
-  'creative-pic': define('Creative Pic', 'Rose banner with a circular headshot.', 'modern', 'banner', themes.photoRose),
+  // --- Tinted sidebar ------------------------------------------------------
+  'quiet-luxury-2026': d('Atelier', 'Gold serif sidebar with generous whitespace.', 'sidebar', themes.gold),
+  'kinetic-sidebar-2026': d('Kinetic', 'Bold warm sidebar with strong rhythm.', 'sidebar', themes.coral),
+  global_enterprise: d('Continental', 'Indigo sidebar for enterprise-scale scope.', 'sidebar', themes.indigo),
+  'modern-two-column': d('Column', 'Narrow skills sidebar, wide history column.', 'sidebar', themes.slate),
+  'creative-teal-split': d('Lagoon', 'Teal-tinted sidebar with a soft split.', 'sidebar', themes.teal),
+  'hybrid-sidebar': d('Hearth', 'Amber sidebar running the full page height.', 'sidebar', themes.amber),
+  'modern-navy-sidebar': d('Harbor', 'Dark navy header with a structured sidebar.', 'sidebar', themes.navy),
 
-  // --- Executive & leadership ---------------------------------------------
-  boardroom_elite: define('Boardroom Elite', 'High-altitude navy serif with a full accent rail.', 'executive', 'rail', themes.navy),
-  global_enterprise: define('Global Enterprise', 'Indigo sidebar for enterprise-scale scope.', 'executive', 'sidebar', themes.indigo),
-  mergers_acquisitions: define('Mergers & Acquisitions', 'Deal-focused serif with emerald rules.', 'executive', 'editorial', themes.emerald),
-  sovereign_governance: define('Sovereign Governance', 'Generous monochrome margins, governance tone.', 'executive', 'editorial', themes.graphite),
-  eminent_authority: define('Eminent Authority', 'Prestigious amber serif for industry veterans.', 'executive', 'editorial', themes.amber),
-  strategic_scale: define('Strategic Scale', 'Organizational outcomes in a slate grid.', 'executive', 'grid', themes.slate),
-  operational_excellence: define('Operational Excellence', 'Clear emerald rules and metric blocks.', 'executive', 'classic', themes.emerald),
-  cross_functional: define('Cross Functional', 'Indigo split view for multi-team leaders.', 'executive', 'split', themes.indigo),
-  p_l_champion: define('P&L Champion', 'Emerald banner emphasizing budget and scale.', 'executive', 'banner', themes.emerald),
-  agile_transformation: define('Agile Transformation', 'Charcoal matrices with tight spacing.', 'executive', 'compact', themes.emerald),
+  // --- Aside split ---------------------------------------------------------
+  'combination-hybrid': d('Hybrid', 'History left, skills matrix right.', 'split', themes.navy),
+  cross_functional: d('Intersect', 'Indigo split view for multi-team leaders.', 'split', themes.indigo),
 
-  // --- Technical & engineering --------------------------------------------
-  faang_optimized: define('FAANG Optimized', 'Ultra-dense, highly parsable technical format.', 'technical', 'compact', themes.monochrome),
-  matrix_functional: define('Matrix Functional', 'Split panes for very dense tool stacks.', 'technical', 'grid', themes.graphite),
-  systems_architect: define('Systems Architect', 'Experience as a timeline with violet accents.', 'technical', 'timeline', themes.violet),
-  algorithmic_clean: define('Algorithmic Clean', 'Steel blue accents and a clean code aesthetic.', 'technical', 'classic', themes.azure),
-  devops_scale: define('DevOps Scale', 'Infrastructure timeline for long service histories.', 'technical', 'timeline', themes.graphite),
-  'executive-gold-accent': define('Executive Gold Accent', 'Classic single column lifted by gold headings.', 'technical', 'classic', themes.gold),
-  'emerald-tech-grid': define('Emerald Tech Grid', 'Emerald two-column layout for platform engineers.', 'technical', 'grid', themes.emerald),
-  'modern-two-column': define('Modern Two-Column', 'Narrow skills sidebar, wide history column.', 'technical', 'sidebar', themes.slate),
-  'creative-teal-split': define('Creative Teal Split', 'Teal-tinted sidebar with a soft split.', 'technical', 'sidebar', themes.teal),
-  'hybrid-sidebar': define('Hybrid Sidebar', 'Amber sidebar running the full page height.', 'technical', 'sidebar', themes.amber),
+  // --- Split grid ----------------------------------------------------------
+  'mono-grid-2026': d('Mono Grid', 'Monochrome split grid for dense histories.', 'grid', themes.monochrome),
+  'project-focused': d('Casefile', 'Project outcomes and tools take the lead.', 'grid', themes.teal),
+  strategic_scale: d('Blueprint', 'Organizational outcomes in a slate grid.', 'grid', themes.slate),
+  matrix_functional: d('Matrix', 'Split panes for very dense tool stacks.', 'grid', themes.graphite),
+  'emerald-tech-grid': d('Stack', 'Emerald two-column layout for platform engineers.', 'grid', themes.emerald),
+  'functional-skills': d('Competency', 'Large competency blocks in a rose grid.', 'grid', themes.rose),
+  'portfolio-link-grid': d('Showcase', 'Links and projects in an amber grid.', 'grid', themes.amber),
 
-  // --- Academic & specialist ----------------------------------------------
-  'academic-cv': define('Academic CV', 'Multi-page serif for publications and grants.', 'academic', 'centered', themes.forest),
-  'internship-academic': define('Internship & Academic', 'Teal editorial for early-career candidates.', 'academic', 'editorial', themes.teal),
-  'career-changer': define('Career Changer', 'Transferable skills and a transition summary.', 'academic', 'classic', themes.amber),
-  'functional-skills': define('Functional Skills', 'Large competency blocks in a rose grid.', 'academic', 'grid', themes.rose),
-  'entry-level': define('Entry Level', 'Education-forward, compact and friendly.', 'academic', 'compact', themes.mint),
-  'portfolio-link-grid': define('Portfolio Link Grid', 'Clickable links and project showcases.', 'academic', 'grid', themes.amber),
+  // --- Editorial -----------------------------------------------------------
+  'editorial-serif-2026': d('Editorial', 'Centered serif with violet accents.', 'editorial', themes.violet),
+  editorial_modern: d('Folio', 'Asymmetric magazine layout with centered type.', 'editorial', themes.slate),
+  mergers_acquisitions: d('Capital', 'Deal-focused serif with emerald rules.', 'editorial', themes.emerald),
+  sovereign_governance: d('Charter', 'Generous monochrome margins, governance tone.', 'editorial', themes.graphite),
+  eminent_authority: d('Laureate', 'Prestigious amber serif for industry veterans.', 'editorial', themes.amber),
+  'internship-academic': d('Thesis', 'Teal editorial for early-career candidates.', 'editorial', themes.teal),
 
-  // --- Two-column & photo --------------------------------------------------
-  'modern-navy-sidebar': define('Modern Navy Sidebar', 'Dark navy header with a structured sidebar.', 'columnar', 'sidebar', themes.navy),
-  'warm-amber': define('Warm Amber', 'Warm classic tone for people-facing roles.', 'columnar', 'classic', themes.coral),
-  'royal-purple': define('Royal Purple', 'Violet banner with a stately feel.', 'columnar', 'banner', themes.violet),
-  'minimalist-crimson': define('Minimalist Crimson', 'Crimson accents on a restrained classic layout.', 'columnar', 'classic', themes.crimson),
-  'vibrant-azure': define('Vibrant Azure', 'Bright azure band, crisp and modern.', 'columnar', 'banner', themes.azure),
-  'coral-accent': define('Coral Accent', 'Crimson banner with warm undertones.', 'columnar', 'banner', themes.crimson),
-  'corporate-pic': define('Corporate Pic', 'Slate banner with a square-friendly headshot.', 'columnar', 'banner', themes.photoSlate),
-  'monochrome-minimal': define('Monochrome Minimal', 'Monospace headings, centered and quiet.', 'columnar', 'centered', themes.graphite),
-  'forest-green-structure': define('Forest Green Structure', 'Green serif with underlined sections.', 'columnar', 'classic', themes.forest),
-};
+  // --- Centered minimal ----------------------------------------------------
+  minimalist: d('Quiet', 'Strict black and white, centered and airy.', 'centered', themes.monochrome),
+  'academic-cv': d('Dissertation', 'Multi-page serif for publications and grants.', 'centered', themes.forest),
+  'monochrome-minimal': d('Whisper', 'Monospace headings, centered and quiet.', 'centered', themes.graphite),
 
-const GROUP_ORDER: TemplateGroupId[] = [
-  'next-gen',
-  'core',
-  'modern',
-  'executive',
-  'technical',
-  'academic',
-  'columnar',
-];
+  // --- Masthead ------------------------------------------------------------
+  'masthead-press': d('Press', 'Newspaper nameplate with a double rule.', 'masthead', themes.slate),
+  'masthead-noir': d('Noir', 'Black and white masthead, high contrast.', 'masthead', themes.monochrome),
 
-const GROUP_META: Record<TemplateGroupId, { name: string; description: string }> = {
-  'next-gen': { name: '2026 COLLECTION', description: 'New layouts for the 2026 hiring cycle.' },
-  core: { name: 'CORE & ATS', description: 'Safe, parsable formats for any application.' },
-  modern: { name: 'MODERN & CREATIVE', description: 'Personality without losing readability.' },
-  executive: { name: 'EXECUTIVE & LEADERSHIP', description: 'Senior scope, budgets and board-level language.' },
-  technical: { name: 'TECHNICAL & ENGINEERING', description: 'Dense stacks, tools and systems work.' },
-  academic: { name: 'ACADEMIC & SPECIALIST', description: 'Research, early career and transitions.' },
-  columnar: { name: 'TWO-COLUMN & PHOTO', description: 'Structured columns and headshot layouts.' },
+  // --- Monogram ------------------------------------------------------------
+  'monogram-ivory': d('Ivory', 'Gold monogram above a centered serif header.', 'monogram', themes.gold),
+  'monogram-aurora': d('Halo', 'Violet monogram with arrow bullets.', 'monogram', themes.violet),
+
+  // --- Accent rail ---------------------------------------------------------
+  executive: d('Executive', 'Premium serif with a full gold rail.', 'rail', themes.gold),
+  boardroom_elite: d('Boardroom', 'High-altitude navy serif with a full rail.', 'rail', themes.navy),
+
+  // --- Timeline ------------------------------------------------------------
+  technical: d('Trace', 'Engineering experience as an azure timeline.', 'timeline', themes.azure),
+  systems_architect: d('Chronology', 'Violet timeline for systems work.', 'timeline', themes.violet),
+  devops_scale: d('Pipeline', 'Infrastructure timeline for long service histories.', 'timeline', themes.graphite),
+
+  // --- Label gutter --------------------------------------------------------
+  'gutter-signal': d('Margin', 'Navy labels in a left gutter, content on the right.', 'gutter', themes.navy),
+  'gutter-mono': d('Index', 'Monospace gutter labels, index-card feel.', 'gutter', themes.graphite),
+
+  // --- Sectioned bands -----------------------------------------------------
+  'banded-horizon': d('Horizon', 'Teal-tinted bands for each section.', 'banded', themes.teal),
+  'banded-kiln': d('Kiln', 'Warm coral bands with a soft edge.', 'banded', themes.coral),
+
+  // --- Compact / ATS -------------------------------------------------------
+  'terminal-2026': d('Terminal', 'Monospace, plain headings, built for engineers.', 'compact', themes.graphite),
+  'ledger-2026': d('Balance', 'Green financial serif in a tight one-page frame.', 'compact', themes.forest),
+  'ats-max': d('Plain', 'Ultra-plain, keyword-friendly, maximum parse rate.', 'compact', themes.slate),
+  'one-page-condensed': d('Single', 'Tight spacing to fit seven-plus years on one page.', 'compact', themes.navy),
+  compact_hybrid: d('Dense', 'Dense but stylized, good for long histories.', 'compact', themes.violet),
+  agile_transformation: d('Sprint', 'Charcoal matrices with tight spacing.', 'compact', themes.emerald),
+  faang_optimized: d('Recruiter', 'Ultra-dense, highly parsable technical format.', 'compact', themes.monochrome),
+  'entry-level': d('Debut', 'Education-forward, compact and friendly.', 'compact', themes.mint),
 };
 
 const ENTRIES = Object.entries(TEMPLATE_CATALOG) as [TemplateId, TemplateDefinition][];
 
-export const TEMPLATE_GROUPS: TemplateGroup[] = GROUP_ORDER.map((id) => ({
+/** One group per structural family - grouping is derived, never hand-assigned. */
+export const TEMPLATE_GROUPS: TemplateGroup[] = LAYOUT_ORDER.map((id) => ({
   id,
-  ...GROUP_META[id],
-  templates: ENTRIES.filter(([, definition]) => definition.group === id).map(
+  ...LAYOUT_META[id],
+  templates: ENTRIES.filter(([, definition]) => definition.layout === id).map(
     ([templateId, definition]) => ({ id: templateId, definition })
   ),
 }));

@@ -73,6 +73,28 @@ describe('applyResumeOperations', () => {
     expect(result.skills.technicalTools).toEqual(['React']);
   });
 
+  it('sets contact fields and education page breaks', () => {
+    const result = applyResumeOperations(base, [
+      { op: 'set_contact', field: 'linkedinUrl', value: 'https://www.linkedin.com/in/ada' },
+      { op: 'set_contact', field: 'email', value: 'new@example.com' },
+    ]);
+    expect(result.linkedinUrl).toBe('https://www.linkedin.com/in/ada');
+    expect(result.contactInfo.email).toBe('new@example.com');
+
+    const withEducation = {
+      ...base,
+      education: [{ institution: 'U', degree: 'B', graduationYear: '2016' }],
+    };
+    const paged = applyResumeOperations(withEducation, [
+      { op: 'set_education_page_break', educationIndex: 0, value: true },
+    ]);
+    expect(paged.education[0].pageBreakBefore).toBe(true);
+
+    expect(() =>
+      applyResumeOperations(base, [{ op: 'set_education_page_break', educationIndex: 0, value: true }])
+    ).toThrow(/Operation 1/);
+  });
+
   it('throws with the operation number on an invalid index', () => {
     expect(() =>
       applyResumeOperations(base, [{ op: 'replace_bullet', workIndex: 9, bulletIndex: 0, text: 'x' }])

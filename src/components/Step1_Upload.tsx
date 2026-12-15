@@ -149,6 +149,7 @@ export const Step1_Upload: React.FC<Step1Props> = ({ onComplete }) => {
         experienceLevel,
         jobDescription: jobDescription || undefined,
         profileText: profileText || undefined,
+        linkedinUrl: profileUrl.trim() || undefined,
       });
     } finally {
       // On success this component unmounts; on failure it must be usable again.

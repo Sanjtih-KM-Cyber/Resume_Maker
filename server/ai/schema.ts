@@ -70,6 +70,7 @@ export const EducationSchema = z.object({
   institution: text(),
   degree: text(),
   graduationYear: text(),
+  pageBreakBefore: z.boolean().optional(),
 });
 
 export const ProjectSchema = z.object({
@@ -275,6 +276,8 @@ export const ExtractedResumeSchema = z.object({
       email: text(),
       phone: text(),
       location: text(),
+      linkedinUrl: text(),
+      portfolioUrl: text(),
     })
     .prefault({}),
   companies: z.array(ExtractedCompanySchema).default([]),

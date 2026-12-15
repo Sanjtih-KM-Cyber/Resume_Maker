@@ -27,6 +27,7 @@ export interface Education {
   institution: string;
   degree: string;
   graduationYear: string;
+  pageBreakBefore?: boolean;
 }
 
 export interface Project {

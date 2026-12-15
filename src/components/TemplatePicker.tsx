@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import {
+  BookOpen,
   Briefcase,
   ChevronDown,
   ChevronUp,
   Cpu,
   FolderOpen,
   GraduationCap,
-  Image as ImageIcon,
   LayoutTemplate,
   Sparkles,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { TEMPLATE_COUNT, TEMPLATE_GROUPS } from '../utils/templates/catalog';
-import type { TemplateGroupId } from '../utils/templates/types';
+import type { TemplateLayoutId } from '../utils/templates/types';
 import { TemplateStudio } from './TemplateStudio';
 import { TemplateThumbnail } from './TemplateThumbnail';
 
@@ -21,14 +21,21 @@ interface TemplatePickerProps {
   onSelect: (id: string) => void;
 }
 
-const GROUP_ICONS: Record<TemplateGroupId, React.ReactNode> = {
-  'next-gen': <Sparkles className="w-5 h-5 text-fuchsia-500 dark:text-fuchsia-400" />,
-  core: <Briefcase className="w-5 h-5 text-slate-600 dark:text-slate-400" />,
-  modern: <LayoutTemplate className="w-5 h-5 text-orange-500 dark:text-orange-400" />,
-  executive: <Briefcase className="w-5 h-5 text-emerald-800 dark:text-emerald-300" />,
-  technical: <Cpu className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />,
-  academic: <GraduationCap className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />,
-  columnar: <ImageIcon className="w-5 h-5 text-rose-600 dark:text-rose-400" />,
+const GROUP_ICONS: Partial<Record<TemplateLayoutId, React.ReactNode>> = {
+  classic: <Briefcase className="w-5 h-5 text-slate-600 dark:text-slate-400" />,
+  banner: <LayoutTemplate className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />,
+  sidebar: <LayoutTemplate className="w-5 h-5 text-amber-600 dark:text-amber-400" />,
+  split: <LayoutTemplate className="w-5 h-5 text-teal-600 dark:text-teal-400" />,
+  grid: <Cpu className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />,
+  editorial: <BookOpen className="w-5 h-5 text-violet-600 dark:text-violet-400" />,
+  centered: <BookOpen className="w-5 h-5 text-slate-500 dark:text-slate-400" />,
+  masthead: <BookOpen className="w-5 h-5 text-slate-700 dark:text-slate-300" />,
+  monogram: <Sparkles className="w-5 h-5 text-fuchsia-500 dark:text-fuchsia-400" />,
+  rail: <Briefcase className="w-5 h-5 text-emerald-700 dark:text-emerald-300" />,
+  timeline: <Cpu className="w-5 h-5 text-sky-600 dark:text-sky-400" />,
+  gutter: <LayoutTemplate className="w-5 h-5 text-rose-600 dark:text-rose-400" />,
+  banded: <LayoutTemplate className="w-5 h-5 text-orange-600 dark:text-orange-400" />,
+  compact: <GraduationCap className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />,
 };
 
 export const TemplatePicker: React.FC<TemplatePickerProps> = ({ selected, onSelect }) => {
@@ -61,7 +68,11 @@ export const TemplatePicker: React.FC<TemplatePickerProps> = ({ selected, onSele
             >
               <div className="flex items-center gap-3">
                 <div className={`p-2 rounded-lg ${isOpen ? 'bg-white dark:bg-slate-700 shadow-sm' : 'bg-transparent'}`}>
-                  {isOpen ? <FolderOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400" /> : GROUP_ICONS[group.id]}
+                  {isOpen ? (
+                    <FolderOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                  ) : (
+                    GROUP_ICONS[group.id] ?? <LayoutTemplate className="w-5 h-5 text-slate-500" />
+                  )}
                 </div>
                 <div className="text-left">
                   <h2 className="font-bold text-slate-800 dark:text-slate-200 text-sm md:text-base tracking-wide">

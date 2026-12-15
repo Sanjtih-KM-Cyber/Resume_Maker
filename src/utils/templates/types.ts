@@ -4,24 +4,19 @@ import type { TemplateId } from '../../types';
 /** Structural families. A template = one layout + one theme. */
 export type TemplateLayoutId =
   | 'classic'
-  | 'sidebar'
   | 'banner'
-  | 'editorial'
-  | 'compact'
+  | 'sidebar'
+  | 'split'
   | 'grid'
-  | 'timeline'
+  | 'editorial'
   | 'centered'
+  | 'masthead'
+  | 'monogram'
   | 'rail'
-  | 'split';
-
-export type TemplateGroupId =
-  | 'next-gen'
-  | 'core'
-  | 'modern'
-  | 'executive'
-  | 'technical'
-  | 'academic'
-  | 'columnar';
+  | 'timeline'
+  | 'gutter'
+  | 'banded'
+  | 'compact';
 
 export interface TemplateTheme {
   id: string;
@@ -39,7 +34,9 @@ export interface TemplateTheme {
   headingFontFamily: 'Helvetica-Bold' | 'Times-Bold' | 'Courier-Bold';
   headingTransform: 'uppercase' | 'none';
   headingLetterSpacing: number;
-  sectionStyle: 'rule' | 'bar' | 'underline' | 'plain';
+  sectionStyle: 'rule' | 'bar' | 'underline' | 'plain' | 'double' | 'tag';
+  bullet: 'dot' | 'dash' | 'square' | 'arrow';
+  nameTransform: 'none' | 'upper';
   /** Render the profile photo when the data has one. */
   photo: boolean;
 }
@@ -47,8 +44,6 @@ export interface TemplateTheme {
 export interface TemplateDefinition {
   name: string;
   description: string;
-  /** Only set for built-in catalog templates. */
-  group?: TemplateGroupId;
   layout: TemplateLayoutId;
   theme: TemplateTheme;
 }
@@ -58,8 +53,9 @@ export interface TemplateRenderProps {
   theme: TemplateTheme;
 }
 
+/** Groups are structural families: one group per layout. */
 export interface TemplateGroup {
-  id: TemplateGroupId;
+  id: TemplateLayoutId;
   name: string;
   description: string;
   templates: { id: TemplateId; definition: TemplateDefinition }[];

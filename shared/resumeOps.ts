@@ -62,6 +62,24 @@ export const ResumeOperationSchema = z.discriminatedUnion('op', [
     category: z.enum(['coreExpertise', 'technicalTools', 'methodologies']),
     values: z.array(z.string()),
   }),
+  z.object({
+    op: z.literal('set_contact'),
+    field: z.enum([
+      'fullName',
+      'email',
+      'phone',
+      'location',
+      'targetTitle',
+      'linkedinUrl',
+      'portfolioUrl',
+    ]),
+    value: z.string(),
+  }),
+  z.object({
+    op: z.literal('set_education_page_break'),
+    educationIndex: index,
+    value: z.boolean(),
+  }),
 ]);
 
 export type ResumeOperation = z.infer<typeof ResumeOperationSchema>;
@@ -192,6 +210,27 @@ export function applyResumeOperations(
 
       case 'set_skills': {
         next.skills[operation.category] = operation.values;
+        break;
+      }
+
+      case 'set_contact': {
+        if (operation.field === 'linkedinUrl' || operation.field === 'portfolioUrl') {
+          next[operation.field] = operation.value;
+        } else {
+          next.contactInfo[operation.field] = operation.value;
+        }
+        break;
+      }
+
+      case 'set_education_page_break': {
+        const education = next.education?.[operation.educationIndex];
+        if (!education) {
+          throw new ResumeOperationError(
+            `education[${operation.educationIndex}] does not exist (document has ${next.education?.length ?? 0}).`,
+            operationIndex
+          );
+        }
+        education.pageBreakBefore = operation.value;
         break;
       }
 

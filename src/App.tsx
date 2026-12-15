@@ -95,6 +95,10 @@ export default function App() {
       if (extractedData.pictureBase64) {
         data.profileImageBase64 = extractedData.pictureBase64;
       }
+      // Never lose the LinkedIn URL the user gave us, even if the model dropped it.
+      if (!data.linkedinUrl && extractedData.linkedinUrl) {
+        data.linkedinUrl = extractedData.linkedinUrl;
+      }
 
       setFinalResumeData(data);
       setWorkspaceTab('details');

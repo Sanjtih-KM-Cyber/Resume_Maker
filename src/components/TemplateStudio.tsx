@@ -12,15 +12,7 @@ import { useCustomTemplates } from '../hooks/useCustomTemplates';
 import { useToast } from './ToastProvider';
 import { TemplateThumbnail } from './TemplateThumbnail';
 import type { TemplateLayoutId } from '../utils/templates/types';
-
-const LAYOUT_OPTIONS: { value: TemplateLayoutId; label: string }[] = [
-  { value: 'classic', label: 'Classic — single column' },
-  { value: 'sidebar', label: 'Sidebar — two column' },
-  { value: 'banner', label: 'Banner header' },
-  { value: 'editorial', label: 'Editorial — centered' },
-  { value: 'compact', label: 'Compact / ATS' },
-  { value: 'grid', label: 'Grid — split body' },
-];
+import { LAYOUT_META, LAYOUT_ORDER } from '../utils/templates/groups';
 
 const DEFAULT_SPEC: CustomTemplateFile = {
   name: '',
@@ -178,8 +170,10 @@ export const TemplateStudio = ({ selected, onSelect }: TemplateStudioProps) => {
                 onChange={(event) => update('layout', event.target.value as TemplateLayoutId)}
                 className="w-full text-sm p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-md outline-none focus:ring-1 focus:ring-indigo-500"
               >
-                {LAYOUT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
+                {LAYOUT_ORDER.map((layoutId) => (
+                  <option key={layoutId} value={layoutId}>
+                    {LAYOUT_META[layoutId].name}
+                  </option>
                 ))}
               </select>
             </div>

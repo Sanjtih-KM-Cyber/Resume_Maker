@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Page, Text, View } from '@react-pdf/renderer';
 import type { TemplateLayoutId, TemplateRenderProps, TemplateTheme } from './types';
 import {
@@ -14,7 +14,22 @@ import {
   SectionTitle,
   SkillsSection,
   SummarySection,
+  contactParts,
+  displayName,
 } from './primitives';
+
+const hasSkills = (data: TemplateRenderProps['data']) =>
+  (data.skills?.coreExpertise?.length ?? 0) +
+    (data.skills?.technicalTools?.length ?? 0) +
+    (data.skills?.methodologies?.length ?? 0) >
+  0;
+
+const hasExtras = (data: TemplateRenderProps['data']) =>
+  Boolean(
+    data.certifications?.length ||
+      data.projects?.length ||
+      data.languages?.length
+  );
 
 const pageStyle = (theme: TemplateTheme) => ({
   fontFamily: theme.fontFamily,
@@ -195,6 +210,162 @@ export const SplitLayout = ({ data, theme }: TemplateRenderProps) => (
   </Page>
 );
 
+/** Section label in a left gutter, content on the right. */
+const GutterRow = ({
+  label,
+  theme,
+  children,
+}: {
+  label: string;
+  theme: TemplateTheme;
+  children: ReactNode;
+}) => (
+  <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+    <Text
+      style={{
+        width: 66,
+        paddingRight: 8,
+        fontFamily: theme.headingFontFamily,
+        fontSize: 7.6,
+        color: theme.accent,
+        letterSpacing: theme.headingLetterSpacing,
+      }}
+    >
+      {label.toUpperCase()}
+    </Text>
+    <View style={{ flex: 1 }}>{children}</View>
+  </View>
+);
+
+export const GutterLayout = ({ data, theme }: TemplateRenderProps) => (
+  <Page size="A4" style={{ ...pageStyle(theme), padding: 38 }}>
+    <HeaderLeft data={data} theme={theme} />
+    <View style={{ marginTop: 6 }}>
+      <GutterRow label="Profile" theme={theme}>
+        <SummarySection data={data} theme={theme} title="" />
+      </GutterRow>
+      <GutterRow label="Experience" theme={theme}>
+        <ExperienceSection data={data} theme={theme} title="" />
+      </GutterRow>
+      <GutterRow label="Education" theme={theme}>
+        <EducationSection data={data} theme={theme} title="" />
+      </GutterRow>
+      <GutterRow label="Skills" theme={theme}>
+        <SkillsSection data={data} theme={theme} variant="labeled" title="" />
+      </GutterRow>
+      <GutterRow label="Extras" theme={theme}>
+        <OptionalSections data={data} theme={theme} />
+      </GutterRow>
+    </View>
+  </Page>
+);
+
+const Band = ({ theme, children }: { theme: TemplateTheme; children: ReactNode }) => (
+  <View
+    style={{
+      backgroundColor: theme.sidebarBackground,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      marginBottom: 8,
+    }}
+  >
+    {children}
+  </View>
+);
+
+export const BandedLayout = ({ data, theme }: TemplateRenderProps) => (
+  <Page size="A4" style={{ ...pageStyle(theme), padding: 34 }}>
+    <HeaderLeft data={data} theme={theme} />
+    {data.professionalSummary?.trim() ? (
+      <Band theme={theme}><SummarySection data={data} theme={theme} /></Band>
+    ) : null}
+    {data.workExperience?.length ? (
+      <Band theme={theme}><ExperienceSection data={data} theme={theme} /></Band>
+    ) : null}
+    {data.education?.length ? (
+      <Band theme={theme}><EducationSection data={data} theme={theme} /></Band>
+    ) : null}
+    {hasSkills(data) ? (
+      <Band theme={theme}><SkillsSection data={data} theme={theme} variant="labeled" /></Band>
+    ) : null}
+    {hasExtras(data) ? (
+      <Band theme={theme}><OptionalSections data={data} theme={theme} /></Band>
+    ) : null}
+  </Page>
+);
+
+export const MastheadLayout = ({ data, theme }: TemplateRenderProps) => (
+  <Page size="A4" style={{ ...pageStyle(theme), padding: 40 }}>
+    <View style={{ alignItems: 'center', paddingBottom: 5 }}>
+      <Text style={{ fontFamily: theme.headingFontFamily, fontSize: 28, color: theme.name, letterSpacing: 1 }}>
+        {displayName(data, theme)}
+      </Text>
+      {data.contactInfo.targetTitle ? (
+        <Text style={{ fontSize: 8.5, letterSpacing: 2, color: theme.accent, marginTop: 2 }}>
+          {data.contactInfo.targetTitle.toUpperCase()}
+        </Text>
+      ) : null}
+      <Text style={{ fontSize: 7.8, color: theme.muted, marginTop: 4 }}>
+        {contactParts(data).join('  •  ')}
+      </Text>
+    </View>
+    <View style={{ borderTopWidth: 2.5, borderTopColor: theme.text, borderBottomWidth: 0.8, borderBottomColor: theme.text, height: 4, marginBottom: 4 }} />
+    <SummarySection data={data} theme={theme} />
+    <ExperienceSection data={data} theme={theme} />
+    <EducationSection data={data} theme={theme} />
+    <SkillsSection data={data} theme={theme} variant="labeled" />
+    <OptionalSections data={data} theme={theme} />
+  </Page>
+);
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+
+export const MonogramLayout = ({ data, theme }: TemplateRenderProps) => (
+  <Page size="A4" style={{ ...pageStyle(theme), padding: 44 }}>
+    <View style={{ alignItems: 'center', marginBottom: 8 }}>
+      <View
+        style={{
+          width: 42,
+          height: 42,
+          borderRadius: 21,
+          borderWidth: 1,
+          borderColor: theme.accent,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginBottom: 6,
+        }}
+      >
+        <Text style={{ fontFamily: theme.headingFontFamily, fontSize: 15, color: theme.accent }}>
+          {initials(data.contactInfo.fullName || 'Your Name')}
+        </Text>
+      </View>
+      <Text style={{ fontFamily: theme.headingFontFamily, fontSize: 20, color: theme.name }}>
+        {displayName(data, theme)}
+      </Text>
+      {data.contactInfo.targetTitle ? (
+        <Text style={{ fontSize: 9.5, color: theme.accent, marginTop: 2 }}>
+          {data.contactInfo.targetTitle}
+        </Text>
+      ) : null}
+      <Text style={{ fontSize: 7.8, color: theme.muted, marginTop: 4, textAlign: 'center' }}>
+        {contactParts(data).join('   •   ')}
+      </Text>
+    </View>
+    <SummarySection data={data} theme={theme} />
+    <ExperienceSection data={data} theme={theme} />
+    <EducationSection data={data} theme={theme} />
+    <SkillsSection data={data} theme={theme} variant="inline" />
+    <OptionalSections data={data} theme={theme} />
+  </Page>
+);
+
 export const LAYOUTS: Record<TemplateLayoutId, FC<TemplateRenderProps>> = {
   classic: ClassicLayout,
   sidebar: SidebarLayout,
@@ -206,4 +377,9 @@ export const LAYOUTS: Record<TemplateLayoutId, FC<TemplateRenderProps>> = {
   centered: CenteredLayout,
   rail: RailLayout,
   split: SplitLayout,
+  gutter: GutterLayout,
+  banded: BandedLayout,
+  masthead: MastheadLayout,
+  monogram: MonogramLayout,
 };
+
