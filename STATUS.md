@@ -222,6 +222,13 @@ Last updated: 2026-12-15
 - **Fonts expanded to 25**: 7 new webfonts (Roboto, Poppins, Raleway, Jost, EB Garamond, Libre Baskerville, JetBrains Mono) plus system-font aliases (Calibri, Arial, Helvetica Neue, Georgia, Cambria, Times New Roman) that map to the closest built-in PDF font.
 - **Verified:** typecheck, lint, 60 tests, eval (68 templates, no duplicates), build.
 
+### 2026-12-15 (session 24)
+- **Copilot can now edit every field.** New operations: `update_company`, `update_education`, `add_education`, `remove_education`, `set_certifications`, `set_languages`, `set_projects` (on top of `set_contact` and `set_education_page_break`). `remove_education` is treated as destructive and needs explicit confirmation.
+- The Copilot prompt now states that it can edit every field instead of refusing.
+- The proposal UI describes every operation, with a safety default so a future op can never render as `undefined`.
+- **PDF preview is sharper:** it now measures the page slot instead of the padded container (the canvas was wider than its slot and got downscaled).
+- **Verified:** typecheck, lint, 63 tests, build, eval.
+
 ## Done
 
 - [x] Phase 0 — Critical lockdown

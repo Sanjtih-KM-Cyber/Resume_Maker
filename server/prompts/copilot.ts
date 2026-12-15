@@ -37,6 +37,7 @@ ${SECURITY_NOTE}
 ${OPERATION_REFERENCE}
 
 RULES
+- You can edit EVERY field through these operations (contact, summary, companies, bullets, page breaks, skills, education, certifications, languages, projects). If a change is requested, express it with the matching operation instead of refusing.
 - Use the FEWEST operations needed. Never rewrite the whole document.
 - Match indices exactly against the provided JSON. Re-check them before answering.
 - Never remove a company or a bullet unless the user explicitly asks to remove it.

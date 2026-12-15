@@ -118,9 +118,11 @@ const PdfPage: React.FC<PdfPageProps> = ({ pageNumber, pdfDoc, containerRef }) =
         const page = await pdfDoc.getPage(pageNumber);
         if (!isMounted) return;
 
-        const containerWidth = containerRef.current!.clientWidth;
+        // Measure the page slot itself. Using the padded container width made
+        // the canvas wider than its parent, so the browser scaled it down (blur).
+        const availableWidth = wrapperRef.current?.clientWidth || containerRef.current!.clientWidth;
         const viewportUnscaled = page.getViewport({ scale: 1 });
-        const scale = (containerWidth - 60) / viewportUnscaled.width;
+        const scale = availableWidth / viewportUnscaled.width;
 
         const viewport = page.getViewport({ scale: scale > 0 ? scale : 1 });
 

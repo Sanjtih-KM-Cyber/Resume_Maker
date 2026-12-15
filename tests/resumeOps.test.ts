@@ -95,6 +95,42 @@ describe('applyResumeOperations', () => {
     ).toThrow(/Operation 1/);
   });
 
+  it('updates company and education details', () => {
+    const result = applyResumeOperations(
+      { ...base, education: [{ institution: 'IIT Chennai', degree: 'M.Com', graduationYear: '2008' }] },
+      [
+        { op: 'update_company', workIndex: 0, company: 'Acme Ltd', dates: '01/2020 - Present' },
+        { op: 'update_education', educationIndex: 0, institution: 'IIT Madras' },
+      ]
+    );
+    expect(result.workExperience[0].company).toBe('Acme Ltd');
+    expect(result.workExperience[0].dates).toBe('01/2020 - Present');
+    expect(result.education[0].institution).toBe('IIT Madras');
+    expect(result.education[0].degree).toBe('M.Com');
+  });
+
+  it('adds and removes education', () => {
+    const added = applyResumeOperations(base, [
+      { op: 'add_education', education: { institution: 'U', degree: 'B', graduationYear: '2016' } },
+    ]);
+    expect(added.education).toHaveLength(1);
+
+    const removed = applyResumeOperations(added, [{ op: 'remove_education', educationIndex: 0 }]);
+    expect(removed.education).toHaveLength(0);
+    expect(isDestructiveOperation({ op: 'remove_education', educationIndex: 0 })).toBe(true);
+  });
+
+  it('sets certifications, languages and projects', () => {
+    const result = applyResumeOperations(base, [
+      { op: 'set_certifications', values: ['Six Sigma'] },
+      { op: 'set_languages', values: ['English', 'Tamil'] },
+      { op: 'set_projects', values: [{ title: 'Logger', description: 'A library.' }] },
+    ]);
+    expect(result.certifications).toEqual(['Six Sigma']);
+    expect(result.languages).toEqual(['English', 'Tamil']);
+    expect(result.projects?.[0].title).toBe('Logger');
+  });
+
   it('throws with the operation number on an invalid index', () => {
     expect(() =>
       applyResumeOperations(base, [{ op: 'replace_bullet', workIndex: 9, bulletIndex: 0, text: 'x' }])

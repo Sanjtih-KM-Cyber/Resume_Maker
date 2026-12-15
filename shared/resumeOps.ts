@@ -80,13 +80,46 @@ export const ResumeOperationSchema = z.discriminatedUnion('op', [
     educationIndex: index,
     value: z.boolean(),
   }),
+  z.object({
+    op: z.literal('update_company'),
+    workIndex: index,
+    company: z.string().optional(),
+    roleTitle: z.string().optional(),
+    dates: z.string().optional(),
+    location: z.string().optional(),
+  }),
+  z.object({
+    op: z.literal('update_education'),
+    educationIndex: index,
+    institution: z.string().optional(),
+    degree: z.string().optional(),
+    graduationYear: z.string().optional(),
+  }),
+  z.object({
+    op: z.literal('add_education'),
+    educationIndex: index.optional(),
+    education: z.object({
+      institution: z.string(),
+      degree: z.string(),
+      graduationYear: z.string(),
+    }),
+  }),
+  z.object({ op: z.literal('remove_education'), educationIndex: index }),
+  z.object({ op: z.literal('set_certifications'), values: z.array(z.string()) }),
+  z.object({ op: z.literal('set_languages'), values: z.array(z.string()) }),
+  z.object({
+    op: z.literal('set_projects'),
+    values: z.array(z.object({ title: z.string(), description: z.string() })),
+  }),
 ]);
 
 export type ResumeOperation = z.infer<typeof ResumeOperationSchema>;
 
 /** Operations that delete content and therefore need explicit confirmation. */
 export const isDestructiveOperation = (operation: ResumeOperation): boolean =>
-  operation.op === 'remove_company' || operation.op === 'remove_bullet';
+  operation.op === 'remove_company' ||
+  operation.op === 'remove_bullet' ||
+  operation.op === 'remove_education';
 
 export class ResumeOperationError extends Error {
   readonly operationIndex: number;
@@ -233,6 +266,66 @@ export function applyResumeOperations(
         education.pageBreakBefore = operation.value;
         break;
       }
+
+      case 'update_company': {
+        const entry = workAt(next.workExperience, operation.workIndex, operationIndex);
+        if (operation.company !== undefined) entry.company = operation.company;
+        if (operation.roleTitle !== undefined) entry.roleTitle = operation.roleTitle;
+        if (operation.dates !== undefined) entry.dates = operation.dates;
+        if (operation.location !== undefined) entry.location = operation.location;
+        break;
+      }
+
+      case 'update_education': {
+        const education = next.education?.[operation.educationIndex];
+        if (!education) {
+          throw new ResumeOperationError(
+            `education[${operation.educationIndex}] does not exist.`,
+            operationIndex
+          );
+        }
+        if (operation.institution !== undefined) education.institution = operation.institution;
+        if (operation.degree !== undefined) education.degree = operation.degree;
+        if (operation.graduationYear !== undefined) education.graduationYear = operation.graduationYear;
+        break;
+      }
+
+      case 'add_education': {
+        next.education = next.education ?? [];
+        const at = operation.educationIndex ?? 0;
+        if (at < 0 || at > next.education.length) {
+          throw new ResumeOperationError(
+            `cannot insert education at index ${at} (valid range 0-${next.education.length}).`,
+            operationIndex
+          );
+        }
+        next.education.splice(at, 0, structuredClone(operation.education));
+        break;
+      }
+
+      case 'remove_education': {
+        const education = next.education?.[operation.educationIndex];
+        if (!education) {
+          throw new ResumeOperationError(
+            `education[${operation.educationIndex}] does not exist.`,
+            operationIndex
+          );
+        }
+        next.education.splice(operation.educationIndex, 1);
+        break;
+      }
+
+      case 'set_certifications':
+        next.certifications = operation.values;
+        break;
+
+      case 'set_languages':
+        next.languages = operation.values;
+        break;
+
+      case 'set_projects':
+        next.projects = operation.values;
+        break;
 
       default: {
         // Exhaustiveness guard: a new op must be handled here.

@@ -33,6 +33,12 @@ const workLabel = (data: ResumeData, workIndex: number) => {
 const bulletText = (data: ResumeData, workIndex: number, bulletIndex: number) =>
   data.workExperience?.[workIndex]?.bullets?.[bulletIndex] ?? '';
 
+const educationLabel = (data: ResumeData, educationIndex: number) => {
+  const education = data.education?.[educationIndex];
+  if (!education) return `education[${educationIndex}]`;
+  return [education.institution, education.degree].filter(Boolean).join(' · ') || `education[${educationIndex}]`;
+};
+
 const describe = (data: ResumeData, operation: ResumeOperation): OperationDescription => {
   switch (operation.op) {
     case 'replace_bullet':
@@ -94,6 +100,82 @@ const describe = (data: ResumeData, operation: ResumeOperation): OperationDescri
         after: operation.values.join(', '),
         destructive: false,
       };
+    case 'set_contact':
+      return {
+        label: `Update contact: ${operation.field}`,
+        before:
+          operation.field === 'linkedinUrl' || operation.field === 'portfolioUrl'
+            ? (data[operation.field] ?? '')
+            : (data.contactInfo?.[operation.field] ?? ''),
+        after: operation.value,
+        destructive: false,
+      };
+    case 'set_education_page_break':
+      return {
+        label: `Page break before education ${operation.educationIndex + 1}`,
+        before: data.education?.[operation.educationIndex]?.pageBreakBefore ? 'On' : 'Off',
+        after: operation.value ? 'On' : 'Off',
+        destructive: false,
+      };
+    case 'update_company':
+      return {
+        label: `Update work entry ${operation.workIndex + 1}`,
+        before: workLabel(data, operation.workIndex),
+        after:
+          [operation.company, operation.roleTitle, operation.dates, operation.location]
+            .filter(Boolean)
+            .join(' · ') || 'Updated details',
+        destructive: false,
+      };
+    case 'update_education':
+      return {
+        label: `Update education ${operation.educationIndex + 1}`,
+        before: educationLabel(data, operation.educationIndex),
+        after:
+          [operation.institution, operation.degree, operation.graduationYear]
+            .filter(Boolean)
+            .join(' · ') || 'Updated details',
+        destructive: false,
+      };
+    case 'add_education':
+      return {
+        label: 'Add education',
+        after:
+          [operation.education.institution, operation.education.degree]
+            .filter(Boolean)
+            .join(' · ') || 'New education entry',
+        destructive: false,
+      };
+    case 'remove_education':
+      return {
+        label: `Remove education ${operation.educationIndex + 1}`,
+        before: educationLabel(data, operation.educationIndex),
+        destructive: true,
+      };
+    case 'set_certifications':
+      return {
+        label: 'Update certifications',
+        before: (data.certifications ?? []).join(', '),
+        after: operation.values.join(', '),
+        destructive: false,
+      };
+    case 'set_languages':
+      return {
+        label: 'Update languages',
+        before: (data.languages ?? []).join(', '),
+        after: operation.values.join(', '),
+        destructive: false,
+      };
+    case 'set_projects':
+      return {
+        label: 'Update projects',
+        before: (data.projects ?? []).map((project) => project.title).join(', '),
+        after: operation.values.map((project) => project.title).join(', '),
+        destructive: false,
+      };
+    default:
+      // Safety net so a future operation can never render as undefined.
+      return { label: 'Update document', destructive: false };
   }
 };
 
